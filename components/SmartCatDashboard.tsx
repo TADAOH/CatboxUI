@@ -1,5 +1,10 @@
+'use client';
+
 import React from 'react';
 import './SmartCatDashboard.css'; // อย่าลืม import ไฟล์ CSS ที่ตั้งชื่อไว้นะครับ
+import { ref, onValue } from 'firebase/database';
+import { useEffect, useState } from 'react';
+import { realtimeDb } from '@/lib/firebase';
 
 // กำหนด Type สำหรับข้อมูลที่จะนำมาแสดงผล (เพื่อให้รองรับ TypeScript)
 interface DashboardData {
@@ -15,7 +20,7 @@ interface DashboardData {
 
 const SmartCatDashboard: React.FC = () => {
   // จำลองข้อมูล (ในอนาคตคุณสามารถดึงค่านี้มาจาก API หรือ State ได้)
-  const data: DashboardData = {
+  const mockData: DashboardData = {
     isCatPresent: true,
     foodLevel: 75,
     waterLevel: 85,
@@ -25,6 +30,16 @@ const SmartCatDashboard: React.FC = () => {
     catTemp: 38.8,
     waterTurbidity: 5,
   };
+
+  const [data, setData] = useState<DashboardData>(mockData);
+
+  useEffect(() => {
+    const currentRef = ref(realtimeDb, 'SmartCatBox_01/CurrentState');
+    const unsub = onValue(currentRef, (snap) => {
+      if (snap.exists()) setData(snap.val() as DashboardData);
+    });
+    return () => unsub();
+  }, []);  
 
   return (
     <div className="dashboard-container">
