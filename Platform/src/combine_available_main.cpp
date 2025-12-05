@@ -31,6 +31,8 @@ float distanceCm;
 //---9.Servo Motor
 #define SERVO_PIN 33
 Servo myServo;
+int speedDelay = 4; 
+int servoPos = 0;
 
 // ================================================================
 //  SECTION 2: ฟังก์ชันช่วยคำนวณ (HELPER FUNCTIONS)
@@ -111,13 +113,41 @@ void readUltrasonic(){
 //  SECTION 4: ฟังก์ชันควบคุม (CONTROL FUNCTIONS)
 // ================================================================
 
+void fastMove(int targetPos) {
+  if (targetPos == servoPos) return;
+
+  // ถ้า speedDelay เป็น 0 คือสั่งตรงๆ (เสี่ยงหลุดสุด)
+  if (speedDelay == 0) {
+      myServo.write(targetPos);
+      servoPos = targetPos;
+      return;
+  }
+
+  // ขยับแบบมีจังหวะนิดเดียวเพื่อให้ไฟตามทัน
+  if (targetPos > servoPos) {
+    for (int i = servoPos; i <= targetPos; i += 2) { // ขยับทีละ 2 องศาเพื่อความไว
+      myServo.write(i);
+      delay(speedDelay); 
+    }
+  } else {
+    for (int i = servoPos; i >= targetPos; i -= 2) {
+      myServo.write(i);
+      delay(speedDelay); 
+    }
+  }
+  myServo.write(targetPos); // ย้ำตำแหน่งสุดท้าย
+  servoPos = targetPos;
+
+  Serial.println("current pos = " + String(servoPos));
+}
+
 void controlServo() {
     // เงื่อนไข: ถ้าระยะน้อยกว่า 20 cm (และมากกว่า 0 เพื่อกันค่า Error)
     if (distanceCm > 0 && distanceCm < 20) {
-        myServo.write(130); // หมุนไป 130 องศา
+        fastMove(130);
         Serial.println("[Servo] Object Detected! -> 130 deg");
     } else {
-        myServo.write(0);   // หมุนกลับไป 0 องศา
+        fastMove(0);
         Serial.println("[Servo] No Object. -> 0 deg");
     }
 }
