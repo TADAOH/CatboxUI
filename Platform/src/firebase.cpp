@@ -3,6 +3,7 @@
 #include <Firebase_ESP_Client.h>
 #include <esp_system.h>
 
+#include "config_secrets.h"
 #include "soc/soc.h"
 #include "soc/rtc_cntl_reg.h"
 
@@ -10,15 +11,7 @@
 #include "addons/TokenHelper.h"
 #include "addons/RTDBHelper.h"
 
-// 1. ตั้งค่า WiFi
-// #define WIFI_SSID "Xiaomi 13T"
-// #define WIFI_PASSWORD "taiwmj123"
-#define WIFI_SSID "azaza"
-#define WIFI_PASSWORD "cmej3842"
 
-// 2. ตั้งค่า Firebase
-#define API_KEY "AIzaSyCcwHKwo7pRVI0VXGl-xkSA3rYZqlUaRks"
-#define DATABASE_URL "https://catbox-71986-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 // สร้าง Object สำหรับ Firebase
 FirebaseData fbdo;
@@ -53,33 +46,16 @@ void setup() {
   Serial.println(config.database_url.c_str());
   delay(200);
 
-  // Diagnostic: print WiFi and config lengths
-  Serial.print("WiFi.status(): ");
-  Serial.println(WiFi.status());
-  Serial.print("api_key length: ");
-  Serial.println(strlen(config.api_key.c_str()));
-  Serial.print("database_url length: ");
-  Serial.println(strlen(config.database_url.c_str()));
-
-  // Initialize Firebase library first, then sign up
-  Firebase.reconnectWiFi(true);
-  delay(200);
-  Serial.print("Firebase.ready(): ");
-  Serial.println(Firebase.ready() ? "true" : "false");
-
   // สมัครสมาชิกแบบ Anonymous (ถ้า Database เปิด Test Mode ไว้จะผ่านฉลุย)
   if (Firebase.signUp(&config, &auth, "", "")) {
     Serial.println("Firebase Sign up OK");
     signupOK = true;
-    Serial.println("Calling Firebase.begin()...");
-    Firebase.begin(&config, &auth);
   } else {
-    Serial.printf("SignUp failed: %s\n", config.signer.signupError.message.c_str());
+    Serial.printf("%s\n", config.signer.signupError.message.c_str());
   }
 
-  Serial.print("signupOK: ");
-  Serial.println(signupOK ? "true" : "false");
-
+  Firebase.begin(&config, &auth);
+  Firebase.reconnectWiFi(true);
   // Seed the random generator (ESP32 specific)
   randomSeed(esp_random());
 }
@@ -113,7 +89,7 @@ void loop() {
       Serial.print(" - PPM failed: ");
       Serial.println(fbdo.errorReason());
     }
-
+ 
     // 2. ส่งค่า Status
     if (Firebase.RTDB.setBool(&fbdo, "SmartCatBox_01/CurrentState/isCatPresent", fakeIsCatPresent)) {
       Serial.println(" - Status sent success");
@@ -126,6 +102,5 @@ void loop() {
     Firebase.RTDB.setInt(&fbdo, "SmartCatBox_01/CurrentState/update_count", millis());
     
     Serial.println("--------------------------------");
-    delay(1000);
   }
 }
