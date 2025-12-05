@@ -47,17 +47,22 @@ void controlServoManual() {
     if (command == 'o') {
        Serial.println("Opening Fast...");
        fastMove(130);
+       Serial.println("move done.");
     }
     else if (command == 'c') {
        Serial.println("Closing Fast...");
        fastMove(0);
+       Serial.println("move done.");
     }
     // เพิ่มคำสั่งทดสอบรัวๆ
     else if (command == 't') {
         Serial.println("Test Rapid Open/Close");
+        Serial.println("Opening Fast...");
         fastMove(130);
         delay(200); // พักนิดนึงให้ไฟกลับมาเต็ม
+        Serial.println("Closing Fast...");
         fastMove(0);
+        Serial.println("move done.");
     }
 
     while(Serial.available() > 0) { Serial.read(); }
