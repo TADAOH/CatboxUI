@@ -38,6 +38,8 @@ void fastMove(int targetPos) {
   }
   myServo.write(targetPos); // ย้ำตำแหน่งสุดท้าย
   servoPos = targetPos;
+
+  Serial.println("current pos = " + String(servoPos));
 }
 
 void controlServoManual() {
