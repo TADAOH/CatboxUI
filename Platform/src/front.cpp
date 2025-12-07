@@ -49,9 +49,9 @@ float distanceCm;
 // --- Servo ---
 #define SERVO_PIN 33
 Servo waterServo;
-const int SERVO_OPEN_POS = 150;
+const int SERVO_OPEN_POS = 130;
 const int SERVO_CLOSED_POS = 0;
-const int speedDelay = 4;
+const int speedDelay = 100;
 int servoPos = 0;
 
 bool catDetected = false;
