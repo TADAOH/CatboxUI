@@ -5,6 +5,20 @@
 #include "config_secrets.h"
 #include <WiFiUdp.h>
 #include <NTPClient.h>
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
+
+#include "addons/TokenHelper.h"
+#include "addons/RTDBHelper.h"
+
+// ======================= FIREBASE SETUP =======================
+FirebaseData fbdo;
+FirebaseAuth auth;
+FirebaseConfig config; 
+
+bool signupOK = false;
+unsigned long sendDataPrevMillis = 0;
+
 
 // ======================= NTP TIME SETUP =======================
 WiFiUDP ntpUDP;
@@ -66,6 +80,24 @@ int getAveragedAnalogValue(int pin) {
     return sum / NUM_READINGS;
 }
 
+void send_data_to_firebase() {
+  if (Firebase.ready() && (millis() - sendDataPrevMillis > 60000 || sendDataPrevMillis == 0)) {
+    sendDataPrevMillis = millis();
+
+    // ส่งข้อมูลไปยัง Firebase
+    Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/temp_ds18b20", incomingReadings.tempDS18);
+    Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/temp_dht22", incomingReadings.tempDHT);
+    Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/humid_dht22", incomingReadings.humidDHT);
+    Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/ammonia_ppm", incomingReadings.ammoniaPPM);
+    Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/weight", incomingReadings.weight);
+    Firebase.RTDB.setBool(&fbdo, "/SmartCatBox_01/CurrentState/cat_detected", catDetected);
+    Firebase.RTDB.setString(&fbdo, "/SmartCatBox_01/CurrentState/update_time", timeClient.getFormattedTime());
+
+    Serial.println("Data sent to Firebase.");
+  } else {
+    Serial.println("Firebase not ready or waiting for next interval.");
+  }
+}
 
 // ======================= CALLBACK FUNCTION =======================
 // ฟังก์ชันนี้จะทำงานเมื่อได้รับข้อมูลจาก Board 2
@@ -113,7 +145,7 @@ void fastMove(int targetPos) {
   waterServo.write(targetPos); // ย้ำตำแหน่งสุดท้าย
   servoPos = targetPos;
 
-  Serial.println("current pos = " + String(servoPos));
+  // Serial.println("current pos = " + String(servoPos));
 }
 
 void smoothMove(int targetPos) {
@@ -130,7 +162,7 @@ void smoothMove(int targetPos) {
   waterServo.write(targetPos); 
   servoPos = targetPos;
 
-  Serial.println("current pos = " + String(servoPos));
+  // Serial.println("current pos = " + String(servoPos));
 }
 
 void controlWaterValve(bool openValve) {
@@ -147,11 +179,19 @@ void checkAndControlWater() {
   if (distanceCm < 30.0 && !catDetected) { // ถ้าเจอแมวและยังไม่เคยเจอ
       Serial.println("Cat detected within 30 cm!");
       catDetected = true;
-      controlWaterValve(true); // เปิดวาล์ว
+      controlWaterValve(true); 
+      // ============ เพิ่มส่วนนี้เข้าไป ============
+      // ส่งสัญญาณไปบอก ESP32-CAM ให้ทำงาน (ผ่าน Firebase)
+      if (Firebase.ready()) {
+        Serial.println("Triggering Camera...");
+        // เขียนค่า true ไปที่ path /trigger_cam
+        Firebase.RTDB.setBool(&fbdo, "/trigger_cam", true); 
+      }
+      // =========================================
   } else if (distanceCm >= 30.0 && catDetected) { // ถ้าแมวหายไป
       Serial.println("Cat has left the area.");
       catDetected = false;
-      controlWaterValve(false); // ปิดวาล์ว
+      controlWaterValve(false); 
   }
 }
 
@@ -250,6 +290,28 @@ void setup_espnow() {
   }
 }
 
+void setup_firebase() {
+  config.api_key = API_KEY;
+  config.database_url = DATABASE_URL;
+  // Debug: print config to verify values seen by the library
+  Serial.print("Firebase API Key: ");
+  Serial.println(config.api_key.c_str());
+  Serial.print("Firebase DB URL: ");
+  Serial.println(config.database_url.c_str());
+  delay(200);
+  if (Firebase.signUp(&config, &auth, "", "")) {
+    Serial.println("Firebase Sign up OK");
+    signupOK = true;
+  } else {
+    Serial.printf("%s\n", config.signer.signupError.message.c_str());
+  }
+
+  Firebase.begin(&config, &auth);
+  Firebase.reconnectWiFi(true);
+  // Seed the random generator (ESP32 specific)
+  randomSeed(esp_random());  
+}
+
 void setup_ultrasonic() {
   pinMode(trigPin, OUTPUT);
   pinMode(echoPin, INPUT);
@@ -271,6 +333,7 @@ void setup() {
 
   setup_wifi();
   setup_espnow();
+  setup_firebase();
   setup_ultrasonic();
   setup_water_quality();
   analogReadResolution(12);
@@ -285,6 +348,7 @@ void loop() {
   readUltrasonic();
   checkAndControlWater();
   get_and_send_time();
+  send_data_to_firebase();
   // 2. ข้อมูลจาก Board 2 จะถูกปริ้นท์อัตโนมัติผ่านฟังก์ชัน OnDataRecv เมื่อส่งมาถึง
   delay(2000); // อ่านค่าทุก 2 วินาที
 }
