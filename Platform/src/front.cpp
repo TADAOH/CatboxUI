@@ -29,6 +29,7 @@ typedef struct struct_time {
 
 struct_time timeData;
 struct_message incomingReadings;
+esp_now_peer_info_t peerInfo;
 
 // --- Sensors & Pins ---
 const int PIN_EC_SENSOR = 34;
@@ -79,6 +80,10 @@ void OnDataRecv(const uint8_t * mac, const uint8_t *incomingData, int len) {
   Serial.println("----------------------------------");
 }
 
+void OnDataSent(const uint8_t *mac_addr, esp_now_send_status_t status) {
+  Serial.print("Last Packet Send Status: ");
+  Serial.println(status == ESP_NOW_SEND_SUCCESS ? "Success" : "Fail");
+}
 // === SERVO CONTROL FUNCTIONS ===
 void fastMove(int targetPos) {
   if (targetPos == servoPos) return;
@@ -185,25 +190,64 @@ void readUltrasonic(){
 }
 
 void get_and_send_time() {
+  timeClient.update(); 
   timeData.hour = timeClient.getHours();
   timeData.minute = timeClient.getMinutes();
-  timeData.command = 0; // 0=ปกติ
-
-   // ส่งเวลาไปหา Board 2 (MAC_ESP_BACK)
+  timeData.command = 0; 
   esp_now_send(MAC_ESP_BACK, (uint8_t *) &timeData, sizeof(timeData));
 }
 
+void displayTime() {
+  Serial.print("Current Time: ");
+  Serial.print(timeData.hour);
+  Serial.print(":");
+  if (timeData.minute < 10) Serial.print("0");
+  Serial.println(timeData.minute);
+}
 // ======================= SETUP =======================
+
+void setup_wifi () {
+  // ใช้โหมด AP_STA เพื่อให้เป็นทั้ง Station (ต่อเน็ต) และรองรับ ESP-NOW
+  WiFi.mode(WIFI_AP_STA);
+  
+  Serial.print("Connecting to WiFi SSID: ");
+  Serial.println(WIFI_SSID);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  int max_attempts = 20;
+  int attempt = 0;
+  while (WiFi.status() != WL_CONNECTED && attempt < max_attempts) {
+    delay(500);
+    Serial.print(".");
+    attempt++;
+  }
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\nWiFi connected.");
+    timeClient.begin(); // เริ่ม NTP
+  } else {
+    Serial.println("\nFailed to connect to WiFi.");
+  }
+}
+
 void setup_espnow() {
-  // Init ESP-NOW
-  WiFi.mode(WIFI_STA);
   if (esp_now_init() != ESP_OK) {
     Serial.println("Error initializing ESP-NOW");
     return;
   }
 
-  // Register Callback
+  esp_now_register_send_cb(OnDataSent);
   esp_now_register_recv_cb(esp_now_recv_cb_t(OnDataRecv));
+
+  // *** สำคัญ: ต้องลงทะเบียน Board 2 ไม่งั้นส่งเวลาไปไม่ได้ ***
+  memcpy(peerInfo.peer_addr, MAC_ESP_BACK, 6);
+  peerInfo.channel = 0;  
+  peerInfo.encrypt = false;
+  
+  if (esp_now_add_peer(&peerInfo) != ESP_OK){
+    Serial.println("Failed to add peer");
+  } else {
+    Serial.println("Peer added");
+  }
 }
 
 void setup_ultrasonic() {
@@ -225,23 +269,22 @@ void setup() {
   Serial.begin(115200);
   Serial.println("\n--- Board 1 (Receiver/Gateway) ---");
 
+  setup_wifi();
   setup_espnow();
   setup_ultrasonic();
   setup_water_quality();
   analogReadResolution(12);
-
-  // Servo
-  waterServo.attach(SERVO_PIN);
+  setup_servo();
 }
 
 void loop() {
   Serial.println("\n[Board 1 Status]");
+  displayTime();
   // 1. อ่านค่า Sensor ของตัวเอง
   readWaterQuality();
   readUltrasonic();
   checkAndControlWater();
-
+  get_and_send_time();
   // 2. ข้อมูลจาก Board 2 จะถูกปริ้นท์อัตโนมัติผ่านฟังก์ชัน OnDataRecv เมื่อส่งมาถึง
-
   delay(2000); // อ่านค่าทุก 2 วินาที
 }
