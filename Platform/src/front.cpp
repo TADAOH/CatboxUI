@@ -46,10 +46,11 @@ struct_message incomingReadings;
 esp_now_peer_info_t peerInfo;
 
 // --- Sensors & Pins ---
-const int PIN_EC_SENSOR = 34;
+const int PIN_EC_SENSOR = 36;
 const int PIN_TURBIDITY_SENSOR = 35; 
 const int trigPin = 25;   
 const int echoPin = 26;
+#define SERVO_PIN 33
 
 // --- Constants ---
 const int NUM_READINGS = 10;
@@ -59,9 +60,10 @@ const int ADC_RESOLUTION = 4095;
 // --- Variables ---
 long duration; 
 float distanceCm;
+float waterTurbidity = 0.0;
+
 
 // --- Servo ---
-#define SERVO_PIN 33
 Servo waterServo;
 const int SERVO_OPEN_POS = 130;
 const int SERVO_CLOSED_POS = 0;
@@ -90,10 +92,34 @@ void send_data_to_firebase() {
     Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/humid_dht22", incomingReadings.humidDHT);
     Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/ammonia_ppm", incomingReadings.ammoniaPPM);
     Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/weight", incomingReadings.weight);
+    // turbidity
+    Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/turbidity", waterTurbidity);
     Firebase.RTDB.setBool(&fbdo, "/SmartCatBox_01/CurrentState/cat_detected", catDetected);
     Firebase.RTDB.setString(&fbdo, "/SmartCatBox_01/CurrentState/update_time", timeClient.getFormattedTime());
 
-    Serial.println("Data sent to Firebase.");
+
+    FirebaseJson json; // สร้าง JSON Object
+    // ใส่ข้อมูลลงใน JSON
+    json.set("temp_ds18", incomingReadings.tempDS18);
+    json.set("temp_dht", incomingReadings.tempDHT);
+    json.set("humid_dht", incomingReadings.humidDHT);
+    json.set("ammonia", incomingReadings.ammoniaPPM);
+    json.set("weight", incomingReadings.weight);
+    // json.set("turbidity", waterTurbidity); 
+    json.set("cat_detected", catDetected);
+    // สำคัญ: เก็บเวลาไปด้วย (แนะนำ Epoch Time เป็นตัวเลข เพื่อเอาไปพลอตกราฟง่าย)
+    json.set("timestamp", timeClient.getEpochTime()); 
+    json.set("readable_time", timeClient.getFormattedTime());
+
+    // ส่งข้อมูลแบบ PUSH (สร้าง Key ใหม่ต่อท้ายไปเรื่อยๆ)
+    // ข้อมูลจะไปอยู่ที่ /SmartCatBox_01/History/-Nj... (รหัสยาวๆ)
+    if (Firebase.RTDB.pushJSON(&fbdo, "/SmartCatBox_01/History", &json)) {
+        Serial.println("History record saved!");
+    } else {
+        Serial.print("Failed to save history: ");
+        Serial.println(fbdo.errorReason());
+    }
+    Serial.println("Current State updated.");
   } else {
     Serial.println("Firebase not ready or waiting for next interval.");
   }
@@ -197,22 +223,57 @@ void checkAndControlWater() {
 
 // ======================= LOCAL SENSOR FUNCTIONS =======================
 void readWaterQuality() {
-    // --- Turbidity ---
+    Serial.println("\n--- DEBUG WATER QUALITY ---");
+    
+    // --- 1. Debug Turbidity (ความขุ่น) ---
     int turbRaw = getAveragedAnalogValue(PIN_TURBIDITY_SENSOR);
-    float voltage = turbRaw * (REFERENCE_VOLTAGE / ADC_RESOLUTION);
-    float turbidity = -1120.4 * pow(voltage, 2) + 5742.3 * voltage - 4352.9;
+    float turbVoltage = turbRaw * (REFERENCE_VOLTAGE / ADC_RESOLUTION); // แปลงเป็น Voltage
+    
+    // --- ปรับสูตรใหม่: แปลงเป็น % ความขุ่น (0-100%) ---
+    // ค่าอ้างอิงจากที่คุณวัดได้ (น้ำใส = 1.38V)
+    float voltageClear = 1.38; // ค่าแรงดันตอนน้ำใสสุดๆ (Calibrate point)
+    float voltageDirty = 0.00; // ค่าแรงดันตอนน้ำขุ่นสุดๆ (สมมติว่าเป็น 0V)
 
-    if (voltage >= 3.20) turbidity = 0.00; 
-    else if (voltage < 2.5) turbidity = 3000.0;
-    if (turbidity < 0) turbidity = 0;
+    float turbidityPercent = 0.0;
 
-    Serial.print("[Turbid]  ");
-    Serial.print("Val: "); Serial.print(turbidity); Serial.println(" NTU");
+    // Logic: ยิ่งโวลต์น้อย = ยิ่งขุ่น, ยิ่งโวลต์มาก = ยิ่งใส
+    if (turbVoltage >= voltageClear) {
+        turbidityPercent = 0.0; // ใส 100% (ความขุ่นเป็น 0)
+    } else {
+        // เทียบบัญญัติไตรยางศ์ (Map float)
+        // สูตร: แปลงช่วง [0.00 - 1.38] ไปเป็น [100 - 0]
+        turbidityPercent = (voltageClear - turbVoltage) / (voltageClear - voltageDirty) * 100.0;
+    }
 
-    // --- EC ---
+    // ตัดค่าไม่ให้เกิน 100% หรือต่ำกว่า 0%
+    if (turbidityPercent > 100.0) turbidityPercent = 100.0;
+    if (turbidityPercent < 0.0) turbidityPercent = 0.0;
+
+    // สร้างข้อความสถานะใหม่
+    String status = "Normal";
+    if (turbidityPercent < 10) {
+        status = "Clear (Clean)";
+    } else if (turbidityPercent < 50) {
+        status = "Cloudy (Warning)";
+    } else {
+        status = "Very Dirty (Critical)";
+    }
+
+    Serial.print("[Turbidity Pin "); Serial.print(PIN_TURBIDITY_SENSOR); Serial.println("]");
+    Serial.print("  Raw ADC:        "); Serial.println(turbRaw);
+    Serial.print("  Voltage (V):    "); Serial.println(turbVoltage);
+    Serial.print("  Turbidity (%):  "); Serial.print(turbidityPercent); Serial.println(" %");
+    Serial.print("  Status:         "); Serial.println(status);
+
+    // --- 2. Debug EC ---
     int ecRaw = getAveragedAnalogValue(PIN_EC_SENSOR);
-    Serial.print("[EC]      ");
-    Serial.print("Raw: "); Serial.println(ecRaw);
+    float ecVoltage = ecRaw * (REFERENCE_VOLTAGE / ADC_RESOLUTION);
+    
+    Serial.print("[EC Pin "); Serial.print(PIN_EC_SENSOR); Serial.println("]");
+    Serial.print("  Raw ADC:        "); Serial.println(ecRaw);
+    Serial.print("  Voltage (V):    "); Serial.println(ecVoltage);
+    
+    Serial.println("---------------------------");
 }
 
 void readUltrasonic(){
@@ -328,6 +389,7 @@ void setup_servo() {
 
 // ======================= MAIN =======================
 void setup() {
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0); // กันไฟตกจาก wifi
   Serial.begin(115200);
   Serial.println("\n--- Board 1 (Receiver/Gateway) ---");
 
