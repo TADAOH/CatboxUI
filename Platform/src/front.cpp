@@ -308,26 +308,30 @@ void displayTime() {
 // ======================= SETUP =======================
 
 void setup_wifi () {
-  // ใช้โหมด AP_STA เพื่อให้เป็นทั้ง Station (ต่อเน็ต) และรองรับ ESP-NOW
   WiFi.mode(WIFI_AP_STA);
-  
   Serial.print("Connecting to WiFi SSID: ");
   Serial.println(WIFI_SSID);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-  int max_attempts = 20;
+  int max_attempts = 30; // เพิ่มจำนวนครั้ง
   int attempt = 0;
-  while (WiFi.status() != WL_CONNECTED && attempt < max_attempts) {
+  
+  while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
     attempt++;
+    
+    // ถ้าลองเกิน 30 ครั้ง (15 วินาที) ให้รีสตาร์ทบอร์ดใหม่เลย
+    if (attempt > max_attempts) {
+      Serial.println("\nWiFi Failed! Restarting...");
+      ESP.restart();
+    }
   }
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("\nWiFi connected.");
-    timeClient.begin(); // เริ่ม NTP
-  } else {
-    Serial.println("\nFailed to connect to WiFi.");
-  }
+  
+  Serial.println("\nWiFi connected.");
+  Serial.print("Channel: ");
+  Serial.println(WiFi.channel()); // ดูว่าเกาะอยู่ที่ Channel ไหน
+  timeClient.begin();
 }
 
 void setup_espnow() {
@@ -339,15 +343,18 @@ void setup_espnow() {
   esp_now_register_send_cb(OnDataSent);
   esp_now_register_recv_cb(esp_now_recv_cb_t(OnDataRecv));
 
-  // *** สำคัญ: ต้องลงทะเบียน Board 2 ไม่งั้นส่งเวลาไปไม่ได้ ***
+  // คัดลอก MAC Address
   memcpy(peerInfo.peer_addr, MAC_ESP_BACK, 6);
-  peerInfo.channel = 0;  
+  
+  // *** แก้จุดนี้ ***
+  // ให้ใช้ Channel เดียวกับที่ WiFi เชื่อมต่ออยู่
+  peerInfo.channel = WiFi.channel();  
   peerInfo.encrypt = false;
   
   if (esp_now_add_peer(&peerInfo) != ESP_OK){
     Serial.println("Failed to add peer");
   } else {
-    Serial.println("Peer added");
+    Serial.println("Peer added (Channel: ");  Serial.print(peerInfo.channel); Serial.println(")");
   }
 }
 
