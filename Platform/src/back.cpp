@@ -40,8 +40,8 @@ int lastFedMinute = -1;
 
 const int FEED_TIME_1_HOUR = 8;
 const int FEED_TIME_1_MIN = 0;
-const int FEED_TIME_2_HOUR = 17;
-const int FEED_TIME_2_MIN = 0;
+const int FEED_TIME_2_HOUR = 21;
+const int FEED_TIME_2_MIN = 49;
 
 // ======================= SENSORS DEFINITION =======================
 // 1. Servo
@@ -236,36 +236,47 @@ void scanForGateway() {
 }
 
 // ======================= SETUP =======================
-void setup() {
-  Serial.begin(115200);
-  Serial.println("\n--- Board 2 (Sender + Auto Feeder) ---");
-
-  // Init Sensors
+void setup_weight() {
   scale.begin(PIN_LOADCELL_DOUT, PIN_LOADCELL_SCK);
   scale.set_scale(calibration_factor);
   // scale.tare(); // เปิดใช้ถ้ามั่นใจว่าตอนเปิดเครื่องไม่มีอะไรวางบนตราชั่ง
-
-  dht.begin();
+}
+void setup_DS18B20() {
   sensors.begin();
+}
+void setup_MQ137() {
   pinMode(PIN_MQ_ANALOG, INPUT);
   pinMode(PIN_MQ_DIGITAL, INPUT);
-  
-  // Init Servo
+}
+void setup_DHT() {
+  dht.begin();
+}
+void setup_servo() {
   feedServo.attach(SERVO_PIN);
   fastMove(SERVO_CLOSE_POS);
-
-  // Init ESP-NOW
+}
+void setup_espnow() {
   WiFi.mode(WIFI_STA);
   if (esp_now_init() != ESP_OK) {
     Serial.println("Error initializing ESP-NOW");
     return;
   }
-
-  // Register Callbacks
   esp_now_register_send_cb(OnDataSent);
   esp_now_register_recv_cb(esp_now_recv_cb_t(OnDataRecv));
-  
-  // ไม่ต้อง Add Peer ตรงนี้ เพราะเราจะไปทำใน scanForGateway()
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("\n--- Board 2 (Sender + Auto Feeder) ---");
+
+  // Setup Sensors
+  setup_weight();
+  setup_DS18B20();
+  setup_MQ137();
+  setup_DHT();
+  setup_servo();
+  setup_espnow();
+  Serial.println("Setup complete.");  
 }
 
 // ======================= LOOP =======================
