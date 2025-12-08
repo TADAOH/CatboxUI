@@ -8,6 +8,8 @@
 #include "HX711.h"
 #include <ESP32Servo.h>
 #include "config_secrets.h" 
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
 
 // ======================= GLOBAL VARS =======================
 bool connectionEstablished = false; // ตัวแปรบอกสถานะว่าเจอคู่รึยัง
@@ -38,10 +40,14 @@ int currentHour = -1;
 int currentMinute = -1;
 int lastFedMinute = -1; 
 
-const int FEED_TIME_1_HOUR = 8;
-const int FEED_TIME_1_MIN = 0;
-const int FEED_TIME_2_HOUR = 22;
-const int FEED_TIME_2_MIN = 16;
+// ถ้าอยากให้เปลี่ยนเวลาการให้อาหาร 
+// โดยให้มาจาก firebase ที่ master ส่งมาแทน
+// /SmartCatBox_01/Control/
+// ต้องแก้ที่ไฟล์นี้ และ master อย่างไร
+const int FEED_TIME_1_HOUR = 10;
+const int FEED_TIME_1_MIN = 52;
+const int FEED_TIME_2_HOUR = 10;
+const int FEED_TIME_2_MIN = 53;
 
 // ======================= SENSORS DEFINITION =======================
 // 1. Servo
@@ -319,6 +325,7 @@ void setup_espnow() {
 }
 
 void setup() {
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0); 
   Serial.begin(115200);
   Serial.println("\n--- Board 2 (Sender + Auto Feeder) ---");
 
