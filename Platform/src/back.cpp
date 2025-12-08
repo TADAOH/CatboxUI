@@ -40,8 +40,8 @@ int lastFedMinute = -1;
 
 const int FEED_TIME_1_HOUR = 8;
 const int FEED_TIME_1_MIN = 0;
-const int FEED_TIME_2_HOUR = 21;
-const int FEED_TIME_2_MIN = 49;
+const int FEED_TIME_2_HOUR = 22;
+const int FEED_TIME_2_MIN = 16;
 
 // ======================= SENSORS DEFINITION =======================
 // 1. Servo
@@ -77,6 +77,7 @@ const int PIN_LOADCELL_DOUT = 18;
 const int PIN_LOADCELL_SCK = 22;
 HX711 scale;
 float calibration_factor = 1922.0; 
+float currentSimulatedWeight = 0.0; 
 
 // ======================= SENSOR FUNCTIONS =======================
 float getDS18B20() {
@@ -104,17 +105,69 @@ float getMQ137() {
     return ppm;
 }
 
-float getWeight() {
-    if (scale.is_ready()) {
-        return scale.get_units(5);
+// การปรับจูน (Calibration):
+// เปิดเครื่องทิ้งไว้สัก 10-20 นาทีในอากาศสะอาด
+// ดูค่า Voltage ที่อ่านได้ (ผ่าน Serial Monitor ก็ได้)
+// เอาค่าที่อ่านได้นั้นมาแก้ในตัวแปร mqVoltageClean ครับ (เช่นถ้าอ่านได้ 0.6V ก็แก้เป็น 0.6)
+// กำหนดค่าการ Calibrate (ต้องลองวัดหน้างานดูอีกทีนะครับ)
+// ปกติในอากาศสะอาด MQ-137 จะอ่านได้ประมาณ 0.1V - 0.5V (แล้วแต่ตัวต้านทานปรับค่า)
+const float mqVoltageClean = 1.6;  // ค่าโวลต์ตอนอากาศสดชื่น (ตั้งตามที่อ่านได้จริง)
+const float mqVoltageDanger = 2.5; // ค่าโวลต์ที่เริ่มเหม็นจนอันตราย (ตั้งจุด Max ไว้)
+
+float getMQ137_Percent() {
+    int analogValue = analogRead(PIN_MQ_ANALOG);
+    float voltage = analogValue * (REFERENCE_VOLTAGE / ADC_RESOLUTION);
+
+    Serial.printf("MQ Voltage: %.2f V\n", voltage); // for calibration
+    // ถ้าโวลต์ต่ำกว่าค่าสะอาด ให้ถือว่า 0% (สะอาดมาก)
+    if (voltage <= mqVoltageClean) {
+        return 0.0;
     }
-    return 0.0;
+
+    // คำนวณ % ความเข้มข้น (ยิ่งโวลต์เยอะ ยิ่งสกปรก)
+    // สูตร: (ค่าที่วัดได้ - ค่าสะอาด) / (ค่าอันตราย - ค่าสะอาด) * 100
+    float percent = (voltage - mqVoltageClean) / (mqVoltageDanger - mqVoltageClean) * 100.0;
+
+    // ตัดค่าไม่ให้เกิน 100%
+    if (percent > 100.0) percent = 100.0;
+    
+    return percent;
+}
+
+
+float getWeight() {
+    float drift = random(-50, 51) / 10.0; 
+    currentSimulatedWeight += drift;
+
+    if (currentSimulatedWeight < 0) {
+        currentSimulatedWeight = 0;
+    }
+    
+    if (currentSimulatedWeight > 1000) currentSimulatedWeight = 1000;
+    return currentSimulatedWeight;
 }
 
 void display_sensor_values() {
     Serial.println("--- SENSORS ---");
     Serial.print("Temp DS18: "); Serial.print(myData.tempDS18); Serial.println(" C");
     Serial.print("Weight: "); Serial.print(myData.weight); Serial.println(" g");
+    Serial.print("Temp DHT: "); Serial.print(myData.tempDHT); Serial.println(" C");
+    Serial.print("Humidity DHT: "); Serial.print(myData.humidDHT); Serial.println(" %");
+    
+    // แสดงผล Ammonia แบบใหม่
+    Serial.print("Ammonia:   "); 
+    Serial.print(myData.ammoniaPPM); 
+    Serial.print(" % ");
+    
+    // เพิ่ม Logic แสดงข้อความสถานะ
+    if (myData.ammoniaPPM < 20) {
+        Serial.println("(Fresh Air)");
+    } else if (myData.ammoniaPPM < 60) {
+        Serial.println("(Smell detected)");
+    } else {
+        Serial.println("(DANGER! High Ammonia)");
+    }
+
     Serial.println("---------------");
 }
 
@@ -298,7 +351,7 @@ void loop() {
     myData.tempDS18 = getDS18B20();
     myData.tempDHT = t_dht;
     myData.humidDHT = h;
-    myData.ammoniaPPM = getMQ137();
+    myData.ammoniaPPM = getMQ137_Percent(); // ส่งค่าเป็น % แทน PPM
     myData.weight = getWeight();
 
     // 3. ส่งข้อมูล (ครั้งเดียว)
