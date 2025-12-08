@@ -132,7 +132,7 @@ const SmartCatDashboard: React.FC = () => {
                 <span className="unit">%</span>
               </div>
               <p className={`sub-detail ${data.ammonia_ppm > 50 ? 'text-danger' : ''}`}>
-                NH₃: {data.ammonia_ppm.toFixed(2)} %
+                NH₃: {data.ammonia_ppm.toFixed(2)} ppm
               </p>
             </div>
           </div>
@@ -157,7 +157,7 @@ const SmartCatDashboard: React.FC = () => {
               <h2>ความขุ่นน้ำ (Turbidity)</h2>
               <div className="value-group">
                 <span className="big-value">{(data.turbidity/2.0).toFixed(1)}</span>
-                <span className="unit">%</span>
+                <span className="unit">NTU</span>
               </div>
               <p className={`sub-detail ${data.turbidity > 20 ? 'text-danger' : ''}`}>
                  สถานะ: {(data.turbidity/2.0) < 10 ? 'ใสสะอาด ✨' : ((data.turbidity/2.0) < 30 ? 'เริ่มขุ่น ☁️' : 'ควรเปลี่ยนน้ำ ❌')}
