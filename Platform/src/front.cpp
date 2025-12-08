@@ -223,7 +223,7 @@ void checkAndControlWater() {
 
 // ======================= LOCAL SENSOR FUNCTIONS =======================
 void readWaterQuality() {
-    Serial.println("\n--- DEBUG WATER QUALITY ---");
+    // Serial.println("\n--- DEBUG WATER QUALITY ---");
     
     // --- 1. Debug Turbidity (ความขุ่น) ---
     int turbRaw = getAveragedAnalogValue(PIN_TURBIDITY_SENSOR);
@@ -259,19 +259,19 @@ void readWaterQuality() {
         status = "Very Dirty (Critical)";
     }
 
-    Serial.print("[Turbidity Pin "); Serial.print(PIN_TURBIDITY_SENSOR); Serial.println("]");
-    Serial.print("  Raw ADC:        "); Serial.println(turbRaw);
-    Serial.print("  Voltage (V):    "); Serial.println(turbVoltage);
-    Serial.print("  Turbidity (%):  "); Serial.print(turbidityPercent); Serial.println(" %");
-    Serial.print("  Status:         "); Serial.println(status);
+    // Serial.print("[Turbidity Pin "); Serial.print(PIN_TURBIDITY_SENSOR); Serial.println("]");
+    // Serial.print("  Raw ADC:        "); Serial.println(turbRaw);
+    // Serial.print("  Voltage (V):    "); Serial.println(turbVoltage);
+    // Serial.print("  Turbidity (%):  "); Serial.print(turbidityPercent); Serial.println(" %");
+    // Serial.print("  Status:         "); Serial.println(status);
 
     // --- 2. Debug EC ---
     int ecRaw = getAveragedAnalogValue(PIN_EC_SENSOR);
     float ecVoltage = ecRaw * (REFERENCE_VOLTAGE / ADC_RESOLUTION);
     
-    Serial.print("[EC Pin "); Serial.print(PIN_EC_SENSOR); Serial.println("]");
-    Serial.print("  Raw ADC:        "); Serial.println(ecRaw);
-    Serial.print("  Voltage (V):    "); Serial.println(ecVoltage);
+    // Serial.print("[EC Pin "); Serial.print(PIN_EC_SENSOR); Serial.println("]");
+    // Serial.print("  Raw ADC:        "); Serial.println(ecRaw);
+    // Serial.print("  Voltage (V):    "); Serial.println(ecVoltage);
     
     Serial.println("---------------------------");
 }
