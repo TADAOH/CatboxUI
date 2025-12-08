@@ -156,11 +156,11 @@ const SmartCatDashboard: React.FC = () => {
             <div className="card-info">
               <h2>ความขุ่นน้ำ (Turbidity)</h2>
               <div className="value-group">
-                <span className="big-value">{data.turbidity.toFixed(1)}</span>
+                <span className="big-value">{(data.turbidity/2.0).toFixed(1)}</span>
                 <span className="unit">%</span>
               </div>
               <p className={`sub-detail ${data.turbidity > 20 ? 'text-danger' : ''}`}>
-                 สถานะ: {data.turbidity < 10 ? 'ใสสะอาด ✨' : (data.turbidity < 30 ? 'เริ่มขุ่น ☁️' : 'ควรเปลี่ยนน้ำ ❌')}
+                 สถานะ: {(data.turbidity/2.0) < 10 ? 'ใสสะอาด ✨' : ((data.turbidity/2.0) < 30 ? 'เริ่มขุ่น ☁️' : 'ควรเปลี่ยนน้ำ ❌')}
               </p>
             </div>
           </div>
