@@ -2,23 +2,27 @@
 
 import React, { useEffect, useState } from 'react';
 import './SmartCatDashboard.css';
-import { ref, onValue } from 'firebase/database';
+import { ref, onValue, update } from 'firebase/database';
 import { realtimeDb } from '@/lib/firebase';
 
-// 1. ปรับ Interface ให้ตรงกับ C++ Code (Snake Case ตาม Firebase)
 interface DashboardData {
   cat_detected: boolean;
-  weight: number;         // แทน foodLevel/waterLevel
-  temp_dht22: number;     // แทน homeTemp
-  humid_dht22: number;    // แทน homeHumidity
-  ammonia_ppm: number;    // แทน ammoniaLevel
-  temp_ds18b20: number;   // แทน catTemp
-  update_time: string;    // เพิ่มเข้ามา
+  weight: number;
+  temp_dht22: number;
+  humid_dht22: number;
+  ammonia_ppm: number;
+  temp_ds18b20: number;
+  update_time: string;
+}
+
+interface ControlData {
+  feed_now: number;
+  schedule_hour: number;
+  schedule_minute: number;
 }
 
 const SmartCatDashboard: React.FC = () => {
-  // Mock Data: ใช้โครงสร้างเดียวกับที่ ESP32 ส่งมา
-  const mockData: DashboardData = {
+  const [data, setData] = useState<DashboardData>({
     cat_detected: false,
     weight: 0.0,
     temp_dht22: 0,
@@ -26,18 +30,22 @@ const SmartCatDashboard: React.FC = () => {
     ammonia_ppm: 0,
     temp_ds18b20: 0,
     update_time: "--:--:--"
-  };
+  });
 
-  const [data, setData] = useState<DashboardData>(mockData);
+  const [control, setControl] = useState<ControlData>({
+    feed_now: 0,
+    schedule_hour: 12,
+    schedule_minute: 0
+  });
+
+  const [inputHour, setInputHour] = useState<number>(12);
+  const [inputMinute, setInputMinute] = useState<number>(0);
 
   useEffect(() => {
-    // path ตรงกับ: Firebase.RTDB.setFloat(&fbdo, "/SmartCatBox_01/CurrentState/...", ...);
     const currentRef = ref(realtimeDb, 'SmartCatBox_01/CurrentState');
-    
     const unsub = onValue(currentRef, (snap) => {
       if (snap.exists()) {
         const val = snap.val();
-        // Set data โดยตรงเพราะชื่อ key ตรงกันแล้ว
         setData({
             cat_detected: val.cat_detected || false,
             weight: val.weight || 0,
@@ -50,75 +58,130 @@ const SmartCatDashboard: React.FC = () => {
       }
     });
     return () => unsub();
-  }, []);   
+  }, []);
+
+  useEffect(() => {
+    const controlRef = ref(realtimeDb, 'SmartCatBox_01/Control');
+    const unsub = onValue(controlRef, (snap) => {
+      if (snap.exists()) {
+        const val = snap.val();
+        setControl(val);
+        setInputHour(val.schedule_hour || 0);
+        setInputMinute(val.schedule_minute || 0);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const handleFeedNow = () => {
+    update(ref(realtimeDb, 'SmartCatBox_01/Control'), { feed_now: 1 })
+      .then(() => alert("🥣 ส่งคำสั่งให้อาหารแล้ว!"))
+      .catch((error) => alert("Error: " + error.message));
+  };
+
+  const handleSaveSchedule = () => {
+    if (inputHour < 0 || inputHour > 23 || inputMinute < 0 || inputMinute > 59) {
+      alert("กรุณาระบุเวลาให้ถูกต้อง");
+      return;
+    }
+    update(ref(realtimeDb, 'SmartCatBox_01/Control'), {
+      schedule_hour: Number(inputHour),
+      schedule_minute: Number(inputMinute)
+    }).then(() => {
+      alert(`⏰ บันทึกเวลา ${inputHour}:${inputMinute.toString().padStart(2, '0')} น. แล้ว`);
+    });
+  };
 
   return (
     <div className="dashboard-container">
       <header className="header">
-        <h1>🏠 Smart Cat Home Dashboard 🐾</h1>
-        <p className="last-update">อัปเดตล่าสุด: {data.update_time}</p>
+        <h1>🏠 Smart Cat Dashboard</h1>
+        <p className="last-update">อัปเดต: {data.update_time}</p>
       </header>
 
-      {/* ส่วนแสดงสถานะหลัก */}
-      <section className="main-stats">
-        <div className="card cat-presence">
+      {/* Grid Layout 2 คอลัมน์ */}
+      <div className="dashboard-grid">
+        
+        {/* [Row 1 Left] สถานะแมว */}
+        <div className="card status-card">
           <i className="icon">🐈</i>
-          <h2>สถานะแมว</h2>
-          <p 
-            id="cat-status" 
-            className={`status-indicator ${data.cat_detected ? 'yes' : 'no'}`}
-          >
+          <h2>สถานะ</h2>
+          <p className={`status-indicator ${data.cat_detected ? 'yes' : 'no'}`}>
             {data.cat_detected ? 'น้องอยู่ข้างใน' : 'ว่าง'}
           </p>
         </div>
 
-        {/* เปลี่ยนจาก อาหาร/น้ำ เป็น น้ำหนัก (Weight) ตามข้อมูล C++ */}
+        {/* [Row 1 Right] อุณหภูมิ */}
+        <div className="card temp-card">
+          <i className="icon">🌡️</i>
+          <h2>อุณหภูมิ</h2>
+          <div className="value-display">
+            <span className="value primary">{data.temp_dht22.toFixed(1)}</span>
+            <span className="unit">°C</span>
+          </div>
+          <p className="sub-text">พื้น: {data.temp_ds18b20.toFixed(1)}°C</p>
+        </div>
+
+        {/* [Row 2 Left] ความชื้น (รวม Ammonia ไว้ด้วยเพราะเกี่ยวกับอากาศ) */}
+        <div className="card humid-card">
+          <i className="icon">💧</i>
+          <h2>ความชื้น & อากาศ</h2>
+          <div className="value-display">
+            <span className="value primary">{data.humid_dht22.toFixed(1)}</span>
+            <span className="unit">%</span>
+          </div>
+          <p className="sub-text caution">NH3: {data.ammonia_ppm.toFixed(2)} ppm</p>
+        </div>
+
+        {/* [Row 2 Right] น้ำหนัก */}
         <div className="card weight-card">
           <i className="icon">⚖️</i>
-          <h2>น้ำหนักปัจจุบัน</h2>
-          <div className="weight-display">
-             <span className="weight-value">{data.weight.toFixed(2)}</span>
-             <span className="weight-unit"> g</span>
+          <h2>น้ำหนัก</h2>
+          <div className="value-display">
+            <span className="weight-val">{data.weight.toFixed(2)}</span>
+            <span className="unit">kg</span>
           </div>
-          <p className="sub-text">เซ็นเซอร์ Load Cell</p>
         </div>
-      </section>
 
-      {/* ส่วนแสดงสภาพแวดล้อม */}
-      <section className="environmental-stats">
-        <div className="card environment-data large-card">
-          <h2>🌡️ สภาพแวดล้อม (DHT22 & MQ)</h2>
-          <div className="data-row">
-            <div className="data-item">
-              <p className="label">อุณหภูมิห้อง</p>
-              <p className="value primary">{data.temp_dht22.toFixed(1)}°C</p>
-            </div>
-            <div className="data-item">
-              <p className="label">ความชื้น</p>
-              <p className="value primary">{data.humid_dht22.toFixed(1)}%</p>
-            </div>
-            <div className="data-item">
-              <p className="label">แอมโมเนีย</p>
-              <p className="value caution">{data.ammonia_ppm.toFixed(2)} ppm</p>
-            </div>
-          </div>
+        {/* [Row 3 Left] คำสั่ง 1: ให้อาหาร */}
+        <div className="card control-card feed-card">
+          <h3>🥣 สั่งให้อาหาร</h3>
+          <button className="btn-feed" onClick={handleFeedNow}>
+            Feed Now
+          </button>
+          <p className="status-text">
+            สถานะ: {control.feed_now === 1 ? 'กำลังสั่ง...' : 'รอคำสั่ง'}
+          </p>
         </div>
-      </section>
 
-      {/* ส่วนแสดงข้อมูลเฉพาะจุด */}
-      <section className="cat-health-stats">
-        <div className="card health-data">
-          <h2>🌡️ อุณหภูมิจุดสัมผัส (DS18B20)</h2>
-          <div className="data-group center-content">
-            <p className="label">อุณหภูมิพื้น/ตัวแมว</p>
-            <p className="value secondary">{data.temp_ds18b20.toFixed(1)}°C</p>
+        {/* [Row 3 Right] คำสั่ง 2: ตั้งเวลา */}
+        <div className="card control-card schedule-card">
+          <h3>⏰ ตั้งเวลา</h3>
+          <div className="time-input-group">
+            <input 
+              type="number" min="0" max="23"
+              value={inputHour}
+              onChange={(e) => setInputHour(parseInt(e.target.value) || 0)}
+            />
+            <span className="colon">:</span>
+            <input 
+              type="number" min="0" max="59"
+              value={inputMinute}
+              onChange={(e) => setInputMinute(parseInt(e.target.value) || 0)}
+            />
           </div>
-          {/* ลบ waterTurbidity ออกเนื่องจากไม่มีใน C++ */}
+          <button className="btn-save" onClick={handleSaveSchedule}>
+            บันทึก
+          </button>
+          <p className="saved-time">
+            ตั้งไว้: {control.schedule_hour}:{control.schedule_minute.toString().padStart(2, '0')} น.
+          </p>
         </div>
-      </section>
+
+      </div>
 
       <footer className="footer">
-        <p>© 2025 Smart Cat Monitoring System | Connected to SmartCatBox_01</p>
+        <p>© 2025 Smart Cat Monitoring System</p>
       </footer>
     </div>
   );

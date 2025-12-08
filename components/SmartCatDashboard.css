@@ -1,229 +1,138 @@
-/* SmartCatDashboard.css */
-
 :root {
     --primary-color: #3498db;
-    --secondary-color: #e67e22;
+    --secondary-color: #e67e22; /* สีส้ม */
     --text-color: #2c3e50;
-    --card-bg-color: #ffffff;
-    --success-color: #2ecc71;
-    --warning-color: #f1c40f;
-    --danger-color: #e74c3c;
-    --bg-color: #fcfcfc;
-}
-
-.dashboard-container {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --bg-color: #f5f6fa;
+    --card-bg: #ffffff;
+    --success: #2ecc71;
+    --danger: #e74c3c;
+  }
+  
+  .dashboard-container {
+    font-family: 'Segoe UI', sans-serif;
     background-color: var(--bg-color);
-    color: var(--text-color);
-    max-width: 1000px; /* ปรับให้กระชับขึ้น */
+    max-width: 800px;
     margin: 20px auto;
-    border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    padding: 30px;
-    line-height: 1.6;
-}
-
-.header {
-    background-color: var(--primary-color);
-    color: var(--card-bg-color);
-    padding: 20px 30px;
-    margin: -30px -30px 30px -30px;
-    border-radius: 12px 12px 0 0;
-    text-align: center;
-    position: relative;
-}
-
-.header h1 {
-    margin: 0;
-    font-size: 2em;
-    font-weight: 400;
-}
-
-.last-update {
-    font-size: 0.9em;
-    opacity: 0.9;
-    margin-top: 5px;
-    font-family: monospace;
-}
-
-.card {
-    background-color: var(--card-bg-color);
-    border-radius: 12px;
     padding: 20px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    transition: transform 0.2s ease;
-    border-top: 4px solid var(--primary-color); /* เปลี่ยนเป็น Border Top ให้ดูทันสมัย */
-}
-
-.card:hover {
-    transform: translateY(-3px);
-}
-
-.card h2 {
-    color: var(--primary-color);
-    margin-top: 0;
-    font-size: 1.2em;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 10px;
-    margin-bottom: 15px;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+  }
+  
+  .header {
     text-align: center;
-}
-
-/* Main Stats Grid */
-.main-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    margin-bottom: 20px;
-}
-
-.cat-presence, .weight-card {
-    text-align: center;
-}
-
-.icon {
-    font-size: 3em;
-    display: block;
-    margin-bottom: 5px;
-    font-style: normal;
-}
-
-/* Status Indicator */
-.status-indicator {
-    font-size: 1.8em;
-    font-weight: bold;
-    padding: 15px;
-    border-radius: 8px;
-    display: block;
-    margin-top: 10px;
-}
-
-.status-indicator.yes {
-    background-color: var(--success-color);
+    background-color: var(--primary-color);
     color: white;
-    box-shadow: 0 4px 10px rgba(46, 204, 113, 0.3);
-}
-
-.status-indicator.no {
-    background-color: #ecf0f1;
-    color: #bdc3c7;
-    border: 2px dashed #bdc3c7;
-}
-
-/* Weight Card Styling */
-.weight-card {
-    border-top-color: #9b59b6;
-}
-
-.weight-card h2 {
-    color: #9b59b6;
-}
-
-.weight-display {
-    margin: 15px 0;
-}
-
-.weight-value {
-    font-size: 3.5em;
-    font-weight: bold;
-    color: #2c3e50;
-}
-
-.weight-unit {
-    font-size: 1.5em;
-    color: #7f8c8d;
-    vertical-align: top;
-}
-
-.sub-text {
-    color: #95a5a6;
-    font-size: 0.85em;
-}
-
-/* Environment Section */
-.environment-data.large-card {
-    border-top-color: var(--warning-color);
-}
-
-.environment-data h2 {
-    color: #d35400;
-}
-
-.data-row {
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+  }
+  
+  .header h1 { margin: 0; font-size: 1.5em; }
+  .last-update { font-size: 0.8em; margin-top: 5px; opacity: 0.9; }
+  
+  /* --- GRID LAYOUT --- */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* แบ่ง 2 คอลัมน์เท่ากัน */
+    gap: 15px; /* ระยะห่างระหว่างการ์ด */
+  }
+  
+  /* --- Card Styles --- */
+  .card {
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     display: flex;
-    justify-content: space-around;
+    flex-direction: column;
+    justify-content: center;
     align-items: center;
+    min-height: 180px; /* ความสูงขั้นต่ำให้เท่าๆ กัน */
+    border-top: 4px solid #ddd;
+  }
+  
+  .card h2, .card h3 {
+    margin: 10px 0;
+    font-size: 1.1em;
+    color: #555;
+  }
+  
+  .icon { font-size: 2.5em; display: block; margin-bottom: 5px; font-style: normal; }
+  
+  /* Status Styles */
+  .status-card { border-top-color: var(--success); }
+  .status-indicator {
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 1.2em;
+  }
+  .status-indicator.yes { background-color: var(--success); color: white; }
+  .status-indicator.no { background-color: #eee; color: #aaa; }
+  
+  /* Value Display Styles (Temp, Humid, Weight) */
+  .temp-card { border-top-color: #e74c3c; }
+  .humid-card { border-top-color: #3498db; }
+  .weight-card { border-top-color: #9b59b6; }
+  
+  .value-display { margin: 5px 0; }
+  .value, .weight-val { font-size: 2.5em; font-weight: bold; color: var(--text-color); }
+  .unit { font-size: 1em; color: #888; margin-left: 5px; }
+  
+  .sub-text { font-size: 0.85em; color: #888; margin-top: 5px; }
+  .sub-text.caution { color: #d35400; font-weight: 500; }
+  
+  /* --- Control Buttons Styles --- */
+  .control-card { border-top-color: var(--secondary-color); background: #fffbf0; }
+  
+  .btn-feed, .btn-save {
+    background-color: var(--secondary-color);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 1em;
+    transition: transform 0.1s;
+    width: 80%;
+  }
+  .btn-feed:hover, .btn-save:hover { filter: brightness(0.9); transform: scale(1.02); }
+  .btn-feed:active { transform: scale(0.95); }
+  
+  /* Time Input */
+  .time-input-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .time-input-group input {
+    width: 50px;
+    padding: 8px;
+    font-size: 1.2em;
     text-align: center;
-}
-
-.data-item {
-    flex: 1;
-    position: relative;
-}
-
-.data-item:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    top: 20%;
-    height: 60%;
-    width: 1px;
-    background-color: #eee;
-}
-
-.label {
-    font-size: 0.9em;
-    color: #7f8c8d;
-    margin-bottom: 5px;
-}
-
-.value {
-    font-size: 2em;
-    font-weight: 600;
-    margin: 0;
-}
-
-.value.primary { color: var(--primary-color); }
-.value.secondary { color: var(--secondary-color); }
-.value.caution { color: var(--danger-color); }
-
-/* Health/Other Section */
-.cat-health-stats .card {
-    border-top-color: var(--secondary-color);
-}
-
-.center-content {
+    border: 1px solid #ccc;
+    border-radius: 5px;
+  }
+  .colon { font-weight: bold; font-size: 1.5em; }
+  .status-text, .saved-time { font-size: 0.8em; color: #7f8c8d; margin-top: 8px; }
+  
+  .footer {
     text-align: center;
-    padding: 10px;
-}
-
-/* Footer */
-.footer {
-    text-align: center;
-    padding-top: 20px;
     margin-top: 20px;
-    font-size: 0.85em;
-    color: #bdc3c7;
-    border-top: 1px solid #eee;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    .main-stats {
-        grid-template-columns: 1fr;
+    font-size: 0.8em;
+    color: #bbb;
+  }
+  
+  /* Mobile Responsive: ยุบเหลือ 1 คอลัมน์ */
+  @media (max-width: 600px) {
+    .dashboard-grid {
+      grid-template-columns: 1fr;
     }
-    .data-row {
-        flex-direction: column;
-        gap: 15px;
+    .card {
+      min-height: auto; /* มือถือไม่ต้องบังคับสูง */
+      padding: 15px;
     }
-    .data-item:not(:last-child)::after {
-        display: none;
-    }
-    .data-item {
-        border-bottom: 1px dashed #eee;
-        padding-bottom: 15px;
-    }
-    .data-item:last-child {
-        border-bottom: none;
-    }
-}
+  }
