@@ -111,7 +111,7 @@ const SmartCatDashboard: React.FC = () => {
             <div className="card-info">
               <h2>สถานะแมว</h2>
               <p className={`status-text-large ${data.cat_detected ? 'text-active' : 'text-inactive'}`}>
-                {data.cat_detected ? 'อยู่ในห้องน้ำ' : 'ว่าง'}
+                {data.cat_detected ? 'น้องอยู่ข้างใน' : 'ว่าง'}
               </p>
             </div>
           </div>
@@ -154,7 +154,7 @@ const SmartCatDashboard: React.FC = () => {
               <h2>น้ำหนัก</h2>
               <div className="value-group">
                 <span className="big-value">{data.weight.toFixed(2)}</span>
-                <span className="unit">kg</span>
+                <span className="unit">g</span>
               </div>
             </div>
           </div>
