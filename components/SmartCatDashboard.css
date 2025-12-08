@@ -93,6 +93,22 @@
   box-shadow: 0 20px 50px rgba(67, 24, 255, 0.15); /* เงาเมาส์ชี้เป็นสีม่วง */
 }
 
+.status-card {
+    /* จัดให้ไอคอนและข้อความมาอยู่กึ่งกลางแนวนอน */
+    justify-content: center; 
+    /* จัดให้ไอคอนและข้อความอยู่กึ่งกลางแนวตั้ง (ไม่ชิดบน) */
+    align-items: center;
+    }
+
+    .status-card .card-info {
+    /* จัดตัวหนังสือ "สถานะแมว" และ "ว่าง" ให้กึ่งกลาง */
+    text-align: center;
+
+    /* สำคัญ! ต้องยกเลิกการขยายเต็มพื้นที่ (จากเดิม flex-grow: 1) 
+        เพื่อให้ก้อนข้อความหดลงมาอยู่ตรงกลางพร้อมกับไอคอน */
+    flex-grow: 0; 
+}
+
 /* Icon Styles (Mapped to Blue-Purple Theme) */
 .icon-bg {
   width: 60px;
@@ -108,6 +124,7 @@
 }
 
 /* Theme Colors Mapping */
+.icon-bg.turbid  { background: linear-gradient(135deg, #30CFD0 0%, #330867 100%); } /* ไล่สีน้ำเงินเข้มไปฟ้าสว่าง (Deep Ocean Style) */
 .icon-bg.status  { background: linear-gradient(135deg, #05CD99 0%, #00F090 100%); } /* Mint Green */
 .icon-bg.temp    { background: linear-gradient(135deg, #FF6FD8 0%, #3813C2 100%); } /* Pink-Purple */
 .icon-bg.humid   { background: linear-gradient(135deg, #00C6FB 0%, #005BEA 100%); } /* Cyan-Blue */
@@ -174,6 +191,10 @@
   background-origin: border-box;
   background-clip: content-box, border-box;
   box-shadow: 0 0 30px rgba(5, 205, 153, 0.2);
+}
+
+.full-span {
+    grid-column: span 2;
 }
 
 /* --- Control Buttons --- */
@@ -275,6 +296,13 @@
 
 /* --- Responsive --- */
 @media (max-width: 600px) {
-  .dashboard-grid { grid-template-columns: 1fr; gap: 20px; }
-  .header h1 { font-size: 2rem; }
-}
+    .dashboard-grid { 
+        grid-template-columns: 1fr; 
+        gap: 20px; 
+    }
+    
+    /* ในมือถือ ให้กลับมาเป็น 1 ช่องตามปกติ */
+    .full-span {
+        grid-column: span 1;
+    }
+  }
