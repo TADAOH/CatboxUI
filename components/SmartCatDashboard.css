@@ -1,27 +1,28 @@
-/* Import Google Font: Kanit */
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap');
+/* Import Google Font: Kanit (ฟอนต์ไทยสวยๆ) */
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;700&display=swap');
 
 :root {
-  --primary-bg: #eef2f5;
+  /* --- Blue-Purple Palette --- */
+  --bg-main: #f4f7fe; /* พื้นหลังขาวอมน้ำเงิน */
   --card-bg: #ffffff;
-  --text-main: #2d3436;
-  --text-sub: #636e72;
   
-  /* Brand Colors */
-  --color-green: #00b894;
-  --color-red: #ff7675;
-  --color-blue: #0984e3;
-  --color-purple: #a29bfe;
-  --color-orange: #e17055;
-  --color-dark: #2d3436;
+  --text-primary: #2b3674; /* น้ำเงินเข้มเกือบดำ */
+  --text-secondary: #a3aed0; /* เทาอมม่วง */
+
+  /* Gradients */
+  --gradient-primary: linear-gradient(135deg, #4318FF 0%, #868CFF 100%); /* น้ำเงินไปม่วง */
+  --gradient-secondary: linear-gradient(135deg, #F4F7FE 0%, #E0E5F2 100%); /* เทาอ่อน */
+  --gradient-danger: linear-gradient(135deg, #EE5D50 0%, #FF9B9B 100%); /* แดงอมชมพู */
+  --gradient-success: linear-gradient(135deg, #05CD99 0%, #00F090 100%); /* เขียวมินต์ */
   
-  --shadow-soft: 0 10px 20px rgba(0,0,0,0.05);
-  --shadow-hover: 0 15px 30px rgba(0,0,0,0.1);
+  /* Shadow Glows */
+  --shadow-soft: 0 18px 40px rgba(112, 144, 176, 0.12);
+  --shadow-glow: 0 10px 30px rgba(67, 24, 255, 0.25); /* เงาสีม่วง */
 }
 
-/* --- Layout Wrapper --- */
+/* --- Layout --- */
 .dashboard-wrapper {
-  background-color: var(--primary-bg);
+  background-color: var(--bg-main);
   min-height: 100vh;
   display: flex;
   justify-content: center;
@@ -37,247 +38,243 @@
 
 /* --- Header --- */
 .header {
-  margin-bottom: 30px;
+  margin-bottom: 35px;
   text-align: center;
 }
 
 .header h1 {
-  font-size: 2.2rem;
+  font-size: 2.5rem;
   font-weight: 700;
-  color: var(--text-main);
+  color: var(--text-primary);
   margin: 0;
+  /* ทำให้ตัวหนังสือเป็นสี Gradient */
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   letter-spacing: -1px;
 }
 
 .badge-update {
   display: inline-block;
-  background: #dfe6e9;
-  color: var(--text-sub);
-  padding: 5px 15px;
-  border-radius: 20px;
+  background: white;
+  color: var(--text-secondary);
+  padding: 6px 18px;
+  border-radius: 30px;
   font-size: 0.85rem;
   margin-top: 10px;
-  font-weight: 400;
+  font-weight: 500;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.05);
 }
 
 /* --- Grid System --- */
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr); /* 2 Columns */
+  grid-template-columns: repeat(2, 1fr);
   gap: 25px;
 }
 
 /* --- Card Design --- */
 .card {
   background: var(--card-bg);
-  border-radius: 24px;
-  padding: 25px;
+  border-radius: 20px;
+  padding: 24px;
   box-shadow: var(--shadow-soft);
   display: flex;
-  align-items: flex-start; /* จัดชิดซ้ายบน */
+  align-items: flex-start;
   gap: 20px;
   transition: all 0.3s ease;
   position: relative;
   overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
 .card:hover {
   transform: translateY(-5px);
-  box-shadow: var(--shadow-hover);
+  box-shadow: 0 20px 50px rgba(67, 24, 255, 0.15); /* เงาเมาส์ชี้เป็นสีม่วง */
 }
 
-/* Icon Bubbles */
+/* Icon Styles (Mapped to Blue-Purple Theme) */
 .icon-bg {
   width: 60px;
   height: 60px;
-  border-radius: 18px;
+  border-radius: 50%; /* เปลี่ยนเป็นวงกลม */
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 1.8rem;
+  font-size: 1.6rem;
   flex-shrink: 0;
+  color: white; /* ไอคอนสีขาวทั้งหมด */
+  box-shadow: 0 8px 15px rgba(0,0,0,0.1);
 }
 
-.icon-bg.green  { background: rgba(0, 184, 148, 0.15); color: var(--color-green); }
-.icon-bg.red    { background: rgba(255, 118, 117, 0.15); color: var(--color-red); }
-.icon-bg.blue   { background: rgba(9, 132, 227, 0.15); color: var(--color-blue); }
-.icon-bg.purple { background: rgba(162, 155, 254, 0.15); color: var(--color-purple); }
-.icon-bg.orange { background: rgba(225, 112, 85, 0.15); color: var(--color-orange); }
-.icon-bg.dark   { background: rgba(45, 52, 54, 0.1); color: var(--color-dark); }
+/* Theme Colors Mapping */
+.icon-bg.status  { background: linear-gradient(135deg, #05CD99 0%, #00F090 100%); } /* Mint Green */
+.icon-bg.temp    { background: linear-gradient(135deg, #FF6FD8 0%, #3813C2 100%); } /* Pink-Purple */
+.icon-bg.humid   { background: linear-gradient(135deg, #00C6FB 0%, #005BEA 100%); } /* Cyan-Blue */
+.icon-bg.weight  { background: linear-gradient(135deg, #B721FF 0%, #21D4FD 100%); } /* Purple-Cyan */
+.icon-bg.feed    { background: linear-gradient(135deg, #FA8BFF 0%, #2BD2FF 52%, #2BFF88 90%); } /* Rainbow/Holo */
+.icon-bg.time    { background: var(--gradient-primary); } /* Main Blue-Purple */
 
 /* Card Content */
-.card-info {
-  flex-grow: 1;
-}
-
-.card-info.full-width {
-  text-align: center;
-  width: 100%;
-}
-
-.control-card {
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
+.card-info { flex-grow: 1; }
+.card-info.full-width { text-align: center; width: 100%; }
+.control-card { flex-direction: column; align-items: center; text-align: center; }
 
 .card h2 {
   font-size: 1rem;
-  color: var(--text-sub);
-  margin: 0 0 5px 0;
-  font-weight: 400;
+  color: var(--text-secondary);
+  margin: 0 0 8px 0;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-/* Typography for Values */
-.value-group {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-}
+/* Value Typography */
+.value-group { display: flex; align-items: baseline; gap: 5px; }
 
 .big-value {
-  font-size: 2.2rem;
+  font-size: 2.5rem;
   font-weight: 700;
-  color: var(--text-main);
-  line-height: 1.1;
+  color: var(--text-primary);
+  line-height: 1;
 }
 
 .unit {
-  font-size: 1rem;
-  color: var(--text-sub);
+  font-size: 1.1rem;
+  color: var(--text-secondary);
   font-weight: 500;
 }
 
 .sub-detail {
   font-size: 0.85rem;
-  color: #b2bec3;
+  color: var(--text-secondary);
   margin-top: 5px;
 }
 
-.sub-detail.text-danger {
-  color: var(--color-red);
-  font-weight: bold;
-}
+.sub-detail.text-danger { color: #EE5D50; font-weight: 600; }
 
 /* --- Status Specifics --- */
 .status-text-large {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   font-weight: 600;
   margin-top: 5px;
 }
 
-.text-green { color: var(--color-green); }
-.text-gray { color: #b2bec3; }
+.text-active { 
+  background: var(--gradient-success);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.text-inactive { color: var(--text-secondary); }
 
-/* Glow Effect for Active Status */
+/* Glow Animation for Active Status */
 .active-glow {
-  border: 2px solid var(--color-green);
-  box-shadow: 0 0 20px rgba(0, 184, 148, 0.2);
+  border: 2px solid transparent;
+  background-image: linear-gradient(white, white), var(--gradient-success);
+  background-origin: border-box;
+  background-clip: content-box, border-box;
+  box-shadow: 0 0 30px rgba(5, 205, 153, 0.2);
 }
 
-/* --- Controls (Feed Button) --- */
+/* --- Control Buttons --- */
 .btn-feed {
-  background: linear-gradient(135deg, #ff7675 0%, #d63031 100%);
+  background: var(--gradient-primary);
   color: white;
   border: none;
   width: 100%;
-  padding: 12px;
-  border-radius: 15px;
+  padding: 14px;
+  border-radius: 16px;
   font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 15px rgba(214, 48, 49, 0.3);
-  transition: transform 0.2s, box-shadow 0.2s;
-  margin-top: 10px;
+  box-shadow: var(--shadow-glow);
+  transition: all 0.3s;
+  margin-top: 15px;
   font-family: 'Kanit', sans-serif;
 }
 
 .btn-feed:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 20px rgba(214, 48, 49, 0.4);
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 15px 35px rgba(67, 24, 255, 0.4);
 }
 
-.btn-feed:active {
-  transform: scale(0.98);
-}
+.btn-feed:active { transform: scale(0.95); }
 
 .btn-feed.feeding {
-  background: #b2bec3;
+  background: var(--text-secondary);
   box-shadow: none;
   cursor: not-allowed;
 }
 
-/* --- Controls (Time Input) --- */
+/* --- Time Input --- */
 .time-input-group {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 15px 0;
 }
 
 .time-input-group input {
-  width: 60px;
-  height: 50px;
-  border: 2px solid #dfe6e9;
-  border-radius: 12px;
+  width: 65px;
+  height: 55px;
+  border: none;
+  border-radius: 15px;
   text-align: center;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--text-main);
-  background: #fdfdfd;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: #f4f7fe; /* สีพื้นหลังช่องกรอก */
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.03);
   font-family: 'Kanit', sans-serif;
 }
 
 .time-input-group input:focus {
-  outline: none;
-  border-color: var(--color-dark);
+  outline: 2px solid #4318FF;
+  background: white;
 }
 
 .colon {
-  font-size: 1.5rem;
+  font-size: 1.8rem;
   font-weight: bold;
-  color: var(--text-sub);
+  color: #4318FF;
+  padding-bottom: 5px;
 }
 
 .btn-save {
-  background: var(--color-dark);
+  background: #111c44; /* Dark Navy */
   color: white;
   border: none;
-  padding: 8px 25px;
+  padding: 10px 30px;
   border-radius: 50px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-family: 'Kanit', sans-serif;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s;
 }
 
 .btn-save:hover {
-  background: black;
+  background: #4318FF;
+  box-shadow: 0 5px 15px rgba(67, 24, 255, 0.3);
 }
 
 .saved-time-text {
-  font-size: 0.8rem;
-  color: var(--text-sub);
-  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 12px;
 }
 
 /* --- Footer --- */
 .footer {
   text-align: center;
   margin-top: 40px;
-  color: #b2bec3;
-  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  opacity: 0.7;
 }
 
-/* --- Responsive Mobile --- */
+/* --- Responsive --- */
 @media (max-width: 600px) {
-  .dashboard-grid {
-    grid-template-columns: 1fr; /* เรียงเป็นแถวเดียวเมื่อจอเล็ก */
-    gap: 15px;
-  }
-  
-  .header h1 {
-    font-size: 1.8rem;
-  }
+  .dashboard-grid { grid-template-columns: 1fr; gap: 20px; }
+  .header h1 { font-size: 2rem; }
 }

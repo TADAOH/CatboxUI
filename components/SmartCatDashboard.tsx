@@ -106,18 +106,20 @@ const SmartCatDashboard: React.FC = () => {
           
           {/* Row 1 Left: Status */}
           <div className={`card status-card ${data.cat_detected ? 'active-glow' : ''}`}>
-            <div className="icon-bg green">🐈</div>
+            {/* ใช้ class 'status' เพื่อดึงสีเขียวมินต์ */}
+            <div className="icon-bg status">🐈</div>
             <div className="card-info">
               <h2>สถานะแมว</h2>
-              <p className={`status-text-large ${data.cat_detected ? 'text-green' : 'text-gray'}`}>
-                {data.cat_detected ? 'น้องอยู่ข้างใน' : 'ว่าง'}
+              <p className={`status-text-large ${data.cat_detected ? 'text-active' : 'text-inactive'}`}>
+                {data.cat_detected ? 'อยู่ในห้องน้ำ' : 'ว่าง'}
               </p>
             </div>
           </div>
 
           {/* Row 1 Right: Temp */}
           <div className="card">
-            <div className="icon-bg red">🌡️</div>
+            {/* ใช้ class 'temp' เพื่อดึงสีชมพู-ม่วง */}
+            <div className="icon-bg temp">🌡️</div>
             <div className="card-info">
               <h2>อุณหภูมิห้อง</h2>
               <div className="value-group">
@@ -130,7 +132,8 @@ const SmartCatDashboard: React.FC = () => {
 
           {/* Row 2 Left: Humidity/Air */}
           <div className="card">
-            <div className="icon-bg blue">💧</div>
+             {/* ใช้ class 'humid' เพื่อดึงสีฟ้า-น้ำเงิน */}
+            <div className="icon-bg humid">💧</div>
             <div className="card-info">
               <h2>ความชื้น & อากาศ</h2>
               <div className="value-group">
@@ -145,7 +148,8 @@ const SmartCatDashboard: React.FC = () => {
 
           {/* Row 2 Right: Weight */}
           <div className="card">
-            <div className="icon-bg purple">⚖️</div>
+             {/* ใช้ class 'weight' เพื่อดึงสีม่วง-ฟ้า */}
+            <div className="icon-bg weight">⚖️</div>
             <div className="card-info">
               <h2>น้ำหนัก</h2>
               <div className="value-group">
@@ -157,7 +161,8 @@ const SmartCatDashboard: React.FC = () => {
 
           {/* Row 3 Left: Feed Control */}
           <div className="card control-card">
-            <div className="icon-bg orange">🥣</div>
+             {/* ใช้ class 'feed' เพื่อดึงสีรุ้ง */}
+            <div className="icon-bg feed">🥣</div>
             <div className="card-info full-width">
               <h2>สั่งให้อาหาร</h2>
               <button 
@@ -172,7 +177,8 @@ const SmartCatDashboard: React.FC = () => {
 
           {/* Row 3 Right: Schedule Control */}
           <div className="card control-card">
-            <div className="icon-bg dark">⏰</div>
+             {/* ใช้ class 'time' เพื่อดึงสีน้ำเงินเข้ม */}
+            <div className="icon-bg time">⏰</div>
             <div className="card-info full-width">
               <h2>ตั้งเวลา</h2>
               <div className="time-input-group">
@@ -188,7 +194,7 @@ const SmartCatDashboard: React.FC = () => {
                   onChange={(e) => setInputMinute(parseInt(e.target.value) || 0)}
                 />
               </div>
-              <button className="btn-save" onClick={handleSaveSchedule}>บันทึก</button>
+              <button className="btn-save" onClick={handleSaveSchedule}>บันทึกเวลา</button>
               <p className="saved-time-text">
                 ตั้งไว้: {control.schedule_hour}:{control.schedule_minute.toString().padStart(2, '0')} น.
               </p>
