@@ -71,6 +71,8 @@ const int speedDelay = 100;
 int servoPos = 0;
 
 bool catDetected = false;
+// เพิ่มไว้แถวๆ Global Variables ด้านบนสุด
+int lastScheduledFeedMinute = -1; // ตัวแปรกันการจ่ายซ้ำ
 
 // ======================= HELPER FUNCTIONS =======================
 int getAveragedAnalogValue(int pin) {
@@ -83,7 +85,7 @@ int getAveragedAnalogValue(int pin) {
 }
 
 void send_data_to_firebase() {
-  if (Firebase.ready() && (millis() - sendDataPrevMillis > 60000 || sendDataPrevMillis == 0)) {
+  if (Firebase.ready() && (millis() - sendDataPrevMillis > 5000 || sendDataPrevMillis == 0)) {
     sendDataPrevMillis = millis();
 
     // ส่งข้อมูลไปยัง Firebase
@@ -294,7 +296,53 @@ void get_and_send_time() {
   timeClient.update(); 
   timeData.hour = timeClient.getHours();
   timeData.minute = timeClient.getMinutes();
-  timeData.command = 0; 
+  
+  timeData.command = 0; // Default คือไม่จ่าย
+
+  if (Firebase.ready()) {
+    
+    // ==================================================
+    // ส่วนที่ 1: ตรวจสอบปุ่มกดทันที (Manual Feed) - โค้ดเดิม
+    // ==================================================
+    if (Firebase.RTDB.getInt(&fbdo, "/SmartCatBox_01/Control/feed_now")) {
+      if (fbdo.dataType() == "int" && fbdo.intData() == 1) {
+           Serial.println("!!! COMMAND RECEIVED: FEED NOW !!!");
+           timeData.command = 1;
+           Firebase.RTDB.setInt(&fbdo, "/SmartCatBox_01/Control/feed_now", 0);
+      }
+    }
+
+    // ==================================================
+    // ส่วนที่ 2: ตรวจสอบเวลาตั้งล่วงหน้า (Schedule) - เพิ่มใหม่
+    // ==================================================
+    int targetHour = -1;
+    int targetMinute = -1;
+
+    // อ่านค่าชั่วโมงที่ตั้งไว้
+    if (Firebase.RTDB.getInt(&fbdo, "/SmartCatBox_01/Control/schedule_hour")) {
+        if (fbdo.dataType() == "int") targetHour = fbdo.intData();
+    }
+    // อ่านค่านาทีที่ตั้งไว้
+    if (Firebase.RTDB.getInt(&fbdo, "/SmartCatBox_01/Control/schedule_minute")) {
+        if (fbdo.dataType() == "int") targetMinute = fbdo.intData();
+    }
+
+    // ตรวจสอบว่าเวลาปัจจุบัน ตรงกับที่ตั้งไว้หรือไม่
+    if (timeData.hour == targetHour && timeData.minute == targetMinute) {
+        
+        // *** สำคัญ: เช็คว่านาทีนี้เคยสั่งจ่ายไปหรือยัง ***
+        if (timeData.minute != lastScheduledFeedMinute) {
+             Serial.println("!!! SCHEDULE MATCHED: FEEDING !!!");
+             
+             timeData.command = 1; 
+             
+             // จำไว้ว่านาทีนี้จ่ายแล้ว (เพื่อไม่ให้เข้าเงื่อนไขนี้อีกจนกว่านาทีจะเปลี่ยน)
+             lastScheduledFeedMinute = timeData.minute; 
+        }
+    } 
+  }
+
+  // ส่งข้อมูลไป Board 2
   esp_now_send(MAC_ESP_BACK, (uint8_t *) &timeData, sizeof(timeData));
 }
 
