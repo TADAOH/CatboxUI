@@ -14,6 +14,9 @@
 // ======================= GLOBAL VARS =======================
 bool connectionEstablished = false; // ตัวแปรบอกสถานะว่าเจอคู่รึยัง
 int currentChannel = 1;             // เริ่มต้นสแกนที่ช่อง 1
+volatile bool manualFeedTriggered = false;
+unsigned long lastSensorUpdate = 0;
+const long UPDATE_INTERVAL = 2000; // อ่านค่าทุก 2 วินาที
 
 // ======================= DATA STRUCTURES =======================
 typedef struct struct_message {
@@ -44,19 +47,19 @@ int lastFedMinute = -1;
 // โดยให้มาจาก firebase ที่ master ส่งมาแทน
 // /SmartCatBox_01/Control/
 // ต้องแก้ที่ไฟล์นี้ และ master อย่างไร
-const int FEED_TIME_1_HOUR = 10;
-const int FEED_TIME_1_MIN = 52;
-const int FEED_TIME_2_HOUR = 10;
-const int FEED_TIME_2_MIN = 53;
+const int FEED_TIME_1_HOUR = 8;
+const int FEED_TIME_1_MIN = 30;
+const int FEED_TIME_2_HOUR = 18;
+const int FEED_TIME_2_MIN = 30;
 
 // ======================= SENSORS DEFINITION =======================
 // 1. Servo
 #define SERVO_PIN 33
 Servo feedServo;
 int servoPos = 0;
-int speedDelay = 4; 
+int speedDelay = 10; 
 const int SERVO_CLOSE_POS = 0;   
-const int SERVO_OPEN_POS = 130;   
+const int SERVO_OPEN_POS = 100;   
 
 // 2. DHT
 #define DHTPIN 4
@@ -179,25 +182,37 @@ void display_sensor_values() {
 
 // ======================= SERVO & FEEDING =======================
 void fastMove(int targetPos) {
-  if (targetPos == servoPos) return;
+  // บังคับเขียนค่าปัจจุบันก่อนเริ่ม เพื่อให้ Servo ตื่นตัว
+  feedServo.write(servoPos);
+  delay(20);
+
   if (speedDelay == 0) {
       feedServo.write(targetPos);
       servoPos = targetPos;
       return;
   }
+
+  // กรณีหมุนไปทางบวก (เช่น 0 -> 90)
   if (targetPos > servoPos) {
     for (int i = servoPos; i <= targetPos; i += 2) { 
       feedServo.write(i);
       delay(speedDelay); 
     }
-  } else {
+  } 
+  // กรณีหมุนกลับ (เช่น 90 -> 0)
+  else if (targetPos < servoPos) {
     for (int i = servoPos; i >= targetPos; i -= 2) {
       feedServo.write(i);
       delay(speedDelay); 
     }
   }
+
+  // ย้ำตำแหน่งสุดท้ายให้ชัวร์
   feedServo.write(targetPos);
   servoPos = targetPos;
+  
+  // พักเล็กน้อยหลังจบการเคลื่อนที่ เพื่อให้กลไกเข้าที่
+  delay(100);
 }
 
 void performFeeding() {
@@ -245,9 +260,10 @@ void OnDataRecv(const uint8_t * mac, const uint8_t *incomingData, int len) {
         
         Serial.print("[RX Time] "); 
         Serial.print(currentHour); Serial.print(":"); Serial.println(currentMinute);
+        Serial.print("Command: "); Serial.println(incomingTime.command);
         
         if (incomingTime.command == 1) {
-             performFeeding();
+            manualFeedTriggered = true; 
         }
     }
 }
@@ -350,45 +366,51 @@ void loop() {
   } else {
     // *** เชื่อมต่อได้แล้ว ทำงานปกติ ***
     checkFeedingSchedule();
-
-    // 2. อ่านค่า Sensor
-    float h, t_dht;
-    getDHT(h, t_dht);
-    
-    myData.tempDS18 = getDS18B20();
-    myData.tempDHT = t_dht;
-    myData.humidDHT = h;
-    myData.ammoniaPPM = getMQ137_Percent(); // ส่งค่าเป็น % แทน PPM
-    myData.weight = getWeight();
-
-    // 3. ส่งข้อมูล (ครั้งเดียว)
-    deliverySuccess = false; // รีเซ็ตก่อนส่ง
-    esp_err_t result = esp_now_send(MAC_ESP_FRONT, (uint8_t *) &myData, sizeof(myData));
-
-    // Debug Print
-    display_sensor_values();
-      
-    // 4. เช็คผลลัพธ์
-    // รอสักนิดให้ Callback ทำงาน (สำคัญมาก เพราะ esp_now_send คืนค่า OK แค่บอกว่าส่งเข้าคิวเฉยๆ)
-    delay(100); 
-    
-    if (result == ESP_OK && deliverySuccess) {
-       // ส่งสำเร็จ
-       static int failCount = 0; 
-       failCount = 0;
-    } else {
-       // ส่งไม่ผ่าน (อาจจะ Gateway ดับ หรือย้าย Channel)
-       static int failCount = 0;
-       failCount++;
-       Serial.print("Send Failed! Count: "); Serial.println(failCount);
-       
-       if (failCount > 5) { // ถ้าผิดพลาดเกิน 5 ครั้ง
-         Serial.println("Lost connection! Rescanning...");
-         connectionEstablished = false;
-         failCount = 0;
-       }
+    if (manualFeedTriggered) {
+        performFeeding();
+        manualFeedTriggered = false; // ทำเสร็จแล้วเอาธงลง
     }
 
-    delay(2000);
+    if (millis() - lastSensorUpdate >= UPDATE_INTERVAL) {
+      lastSensorUpdate = millis(); // รีเซ็ตเวลา
+
+      // 2.1 อ่านค่า Sensor
+      float h, t_dht;
+      getDHT(h, t_dht);
+      
+      myData.tempDS18 = getDS18B20();
+      myData.tempDHT = t_dht;
+      myData.humidDHT = h;
+      myData.ammoniaPPM = getMQ137_Percent();
+      myData.weight = getWeight();
+
+      // 2.2 ส่งข้อมูล
+      deliverySuccess = false; 
+      esp_err_t result = esp_now_send(MAC_ESP_FRONT, (uint8_t *) &myData, sizeof(myData));
+
+      // Debug Print
+      // display_sensor_values();
+        
+      // 2.3 เช็คผลลัพธ์ (Check Ack)
+      // การรอตรงนี้เล็กน้อยยอมรับได้ เพื่อความชัวร์ของการส่ง
+      delay(50); 
+      
+      if (result == ESP_OK && deliverySuccess) {
+         // ส่งสำเร็จ
+         static int failCount = 0; 
+         failCount = 0;
+      } else {
+         // ส่งไม่ผ่าน
+         static int failCount = 0;
+         failCount++;
+         Serial.print("Send Failed! Count: "); Serial.println(failCount);
+         
+         if (failCount > 10) { // เพิ่มเกณฑ์หน่อย เผื่อพลาดนิดหน่อย
+           Serial.println("Lost connection! Rescanning...");
+           connectionEstablished = false;
+           failCount = 0;
+         }
+      }
+    }
   }
 }
