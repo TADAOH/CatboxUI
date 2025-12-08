@@ -110,7 +110,7 @@ const SmartCatDashboard: React.FC = () => {
             <div className="card-info">
               <h2>สถานะแมว</h2>
               <p className={`status-text-large ${data.cat_detected ? 'text-green' : 'text-gray'}`}>
-                {data.cat_detected ? 'อยู่ในห้องน้ำ' : 'ว่าง'}
+                {data.cat_detected ? 'น้องอยู่ข้างใน' : 'ว่าง'}
               </p>
             </div>
           </div>
