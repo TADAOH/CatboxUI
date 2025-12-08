@@ -1,138 +1,283 @@
+/* Import Google Font: Kanit */
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap');
+
 :root {
-    --primary-color: #3498db;
-    --secondary-color: #e67e22; /* สีส้ม */
-    --text-color: #2c3e50;
-    --bg-color: #f5f6fa;
-    --card-bg: #ffffff;
-    --success: #2ecc71;
-    --danger: #e74c3c;
-  }
+  --primary-bg: #eef2f5;
+  --card-bg: #ffffff;
+  --text-main: #2d3436;
+  --text-sub: #636e72;
   
-  .dashboard-container {
-    font-family: 'Segoe UI', sans-serif;
-    background-color: var(--bg-color);
-    max-width: 800px;
-    margin: 20px auto;
-    padding: 20px;
-    border-radius: 15px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-  }
+  /* Brand Colors */
+  --color-green: #00b894;
+  --color-red: #ff7675;
+  --color-blue: #0984e3;
+  --color-purple: #a29bfe;
+  --color-orange: #e17055;
+  --color-dark: #2d3436;
   
-  .header {
-    text-align: center;
-    background-color: var(--primary-color);
-    color: white;
-    padding: 15px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-  }
-  
-  .header h1 { margin: 0; font-size: 1.5em; }
-  .last-update { font-size: 0.8em; margin-top: 5px; opacity: 0.9; }
-  
-  /* --- GRID LAYOUT --- */
+  --shadow-soft: 0 10px 20px rgba(0,0,0,0.05);
+  --shadow-hover: 0 15px 30px rgba(0,0,0,0.1);
+}
+
+/* --- Layout Wrapper --- */
+.dashboard-wrapper {
+  background-color: var(--primary-bg);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  font-family: 'Kanit', sans-serif;
+}
+
+.dashboard-container {
+  width: 100%;
+  max-width: 900px;
+}
+
+/* --- Header --- */
+.header {
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.header h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0;
+  letter-spacing: -1px;
+}
+
+.badge-update {
+  display: inline-block;
+  background: #dfe6e9;
+  color: var(--text-sub);
+  padding: 5px 15px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  margin-top: 10px;
+  font-weight: 400;
+}
+
+/* --- Grid System --- */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr); /* 2 Columns */
+  gap: 25px;
+}
+
+/* --- Card Design --- */
+.card {
+  background: var(--card-bg);
+  border-radius: 24px;
+  padding: 25px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  align-items: flex-start; /* จัดชิดซ้ายบน */
+  gap: 20px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Icon Bubbles */
+.icon-bg {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.8rem;
+  flex-shrink: 0;
+}
+
+.icon-bg.green  { background: rgba(0, 184, 148, 0.15); color: var(--color-green); }
+.icon-bg.red    { background: rgba(255, 118, 117, 0.15); color: var(--color-red); }
+.icon-bg.blue   { background: rgba(9, 132, 227, 0.15); color: var(--color-blue); }
+.icon-bg.purple { background: rgba(162, 155, 254, 0.15); color: var(--color-purple); }
+.icon-bg.orange { background: rgba(225, 112, 85, 0.15); color: var(--color-orange); }
+.icon-bg.dark   { background: rgba(45, 52, 54, 0.1); color: var(--color-dark); }
+
+/* Card Content */
+.card-info {
+  flex-grow: 1;
+}
+
+.card-info.full-width {
+  text-align: center;
+  width: 100%;
+}
+
+.control-card {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.card h2 {
+  font-size: 1rem;
+  color: var(--text-sub);
+  margin: 0 0 5px 0;
+  font-weight: 400;
+}
+
+/* Typography for Values */
+.value-group {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.big-value {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.1;
+}
+
+.unit {
+  font-size: 1rem;
+  color: var(--text-sub);
+  font-weight: 500;
+}
+
+.sub-detail {
+  font-size: 0.85rem;
+  color: #b2bec3;
+  margin-top: 5px;
+}
+
+.sub-detail.text-danger {
+  color: var(--color-red);
+  font-weight: bold;
+}
+
+/* --- Status Specifics --- */
+.status-text-large {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+.text-green { color: var(--color-green); }
+.text-gray { color: #b2bec3; }
+
+/* Glow Effect for Active Status */
+.active-glow {
+  border: 2px solid var(--color-green);
+  box-shadow: 0 0 20px rgba(0, 184, 148, 0.2);
+}
+
+/* --- Controls (Feed Button) --- */
+.btn-feed {
+  background: linear-gradient(135deg, #ff7675 0%, #d63031 100%);
+  color: white;
+  border: none;
+  width: 100%;
+  padding: 12px;
+  border-radius: 15px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 15px rgba(214, 48, 49, 0.3);
+  transition: transform 0.2s, box-shadow 0.2s;
+  margin-top: 10px;
+  font-family: 'Kanit', sans-serif;
+}
+
+.btn-feed:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 20px rgba(214, 48, 49, 0.4);
+}
+
+.btn-feed:active {
+  transform: scale(0.98);
+}
+
+.btn-feed.feeding {
+  background: #b2bec3;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* --- Controls (Time Input) --- */
+.time-input-group {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.time-input-group input {
+  width: 60px;
+  height: 50px;
+  border: 2px solid #dfe6e9;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background: #fdfdfd;
+  font-family: 'Kanit', sans-serif;
+}
+
+.time-input-group input:focus {
+  outline: none;
+  border-color: var(--color-dark);
+}
+
+.colon {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: var(--text-sub);
+}
+
+.btn-save {
+  background: var(--color-dark);
+  color: white;
+  border: none;
+  padding: 8px 25px;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  font-family: 'Kanit', sans-serif;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-save:hover {
+  background: black;
+}
+
+.saved-time-text {
+  font-size: 0.8rem;
+  color: var(--text-sub);
+  margin-top: 10px;
+}
+
+/* --- Footer --- */
+.footer {
+  text-align: center;
+  margin-top: 40px;
+  color: #b2bec3;
+  font-size: 0.8rem;
+}
+
+/* --- Responsive Mobile --- */
+@media (max-width: 600px) {
   .dashboard-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr; /* แบ่ง 2 คอลัมน์เท่ากัน */
-    gap: 15px; /* ระยะห่างระหว่างการ์ด */
+    grid-template-columns: 1fr; /* เรียงเป็นแถวเดียวเมื่อจอเล็ก */
+    gap: 15px;
   }
   
-  /* --- Card Styles --- */
-  .card {
-    background: var(--card-bg);
-    padding: 20px;
-    border-radius: 12px;
-    text-align: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 180px; /* ความสูงขั้นต่ำให้เท่าๆ กัน */
-    border-top: 4px solid #ddd;
+  .header h1 {
+    font-size: 1.8rem;
   }
-  
-  .card h2, .card h3 {
-    margin: 10px 0;
-    font-size: 1.1em;
-    color: #555;
-  }
-  
-  .icon { font-size: 2.5em; display: block; margin-bottom: 5px; font-style: normal; }
-  
-  /* Status Styles */
-  .status-card { border-top-color: var(--success); }
-  .status-indicator {
-    padding: 8px 15px;
-    border-radius: 20px;
-    font-weight: bold;
-    font-size: 1.2em;
-  }
-  .status-indicator.yes { background-color: var(--success); color: white; }
-  .status-indicator.no { background-color: #eee; color: #aaa; }
-  
-  /* Value Display Styles (Temp, Humid, Weight) */
-  .temp-card { border-top-color: #e74c3c; }
-  .humid-card { border-top-color: #3498db; }
-  .weight-card { border-top-color: #9b59b6; }
-  
-  .value-display { margin: 5px 0; }
-  .value, .weight-val { font-size: 2.5em; font-weight: bold; color: var(--text-color); }
-  .unit { font-size: 1em; color: #888; margin-left: 5px; }
-  
-  .sub-text { font-size: 0.85em; color: #888; margin-top: 5px; }
-  .sub-text.caution { color: #d35400; font-weight: 500; }
-  
-  /* --- Control Buttons Styles --- */
-  .control-card { border-top-color: var(--secondary-color); background: #fffbf0; }
-  
-  .btn-feed, .btn-save {
-    background-color: var(--secondary-color);
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 25px;
-    cursor: pointer;
-    font-size: 1em;
-    transition: transform 0.1s;
-    width: 80%;
-  }
-  .btn-feed:hover, .btn-save:hover { filter: brightness(0.9); transform: scale(1.02); }
-  .btn-feed:active { transform: scale(0.95); }
-  
-  /* Time Input */
-  .time-input-group {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    margin-bottom: 10px;
-  }
-  .time-input-group input {
-    width: 50px;
-    padding: 8px;
-    font-size: 1.2em;
-    text-align: center;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-  }
-  .colon { font-weight: bold; font-size: 1.5em; }
-  .status-text, .saved-time { font-size: 0.8em; color: #7f8c8d; margin-top: 8px; }
-  
-  .footer {
-    text-align: center;
-    margin-top: 20px;
-    font-size: 0.8em;
-    color: #bbb;
-  }
-  
-  /* Mobile Responsive: ยุบเหลือ 1 คอลัมน์ */
-  @media (max-width: 600px) {
-    .dashboard-grid {
-      grid-template-columns: 1fr;
-    }
-    .card {
-      min-height: auto; /* มือถือไม่ต้องบังคับสูง */
-      padding: 15px;
-    }
-  }
+}

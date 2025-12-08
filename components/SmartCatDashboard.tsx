@@ -93,96 +93,114 @@ const SmartCatDashboard: React.FC = () => {
   };
 
   return (
-    <div className="dashboard-container">
-      <header className="header">
-        <h1>🏠 Smart Cat Dashboard</h1>
-        <p className="last-update">อัปเดต: {data.update_time}</p>
-      </header>
+    <div className="dashboard-wrapper">
+      <div className="dashboard-container">
+        <header className="header">
+          <div className="header-content">
+            <h1>🏠 Smart Cat Home</h1>
+            <span className="badge-update">Update: {data.update_time}</span>
+          </div>
+        </header>
 
-      {/* Grid Layout 2 คอลัมน์ */}
-      <div className="dashboard-grid">
+        <div className="dashboard-grid">
+          
+          {/* Row 1 Left: Status */}
+          <div className={`card status-card ${data.cat_detected ? 'active-glow' : ''}`}>
+            <div className="icon-bg green">🐈</div>
+            <div className="card-info">
+              <h2>สถานะแมว</h2>
+              <p className={`status-text-large ${data.cat_detected ? 'text-green' : 'text-gray'}`}>
+                {data.cat_detected ? 'อยู่ในห้องน้ำ' : 'ว่าง'}
+              </p>
+            </div>
+          </div>
+
+          {/* Row 1 Right: Temp */}
+          <div className="card">
+            <div className="icon-bg red">🌡️</div>
+            <div className="card-info">
+              <h2>อุณหภูมิห้อง</h2>
+              <div className="value-group">
+                <span className="big-value">{data.temp_dht22.toFixed(1)}</span>
+                <span className="unit">°C</span>
+              </div>
+              <p className="sub-detail">พื้น: {data.temp_ds18b20.toFixed(1)}°C</p>
+            </div>
+          </div>
+
+          {/* Row 2 Left: Humidity/Air */}
+          <div className="card">
+            <div className="icon-bg blue">💧</div>
+            <div className="card-info">
+              <h2>ความชื้น & อากาศ</h2>
+              <div className="value-group">
+                <span className="big-value">{data.humid_dht22.toFixed(1)}</span>
+                <span className="unit">%</span>
+              </div>
+              <p className={`sub-detail ${data.ammonia_ppm > 50 ? 'text-danger' : ''}`}>
+                NH₃: {data.ammonia_ppm.toFixed(2)} ppm
+              </p>
+            </div>
+          </div>
+
+          {/* Row 2 Right: Weight */}
+          <div className="card">
+            <div className="icon-bg purple">⚖️</div>
+            <div className="card-info">
+              <h2>น้ำหนัก</h2>
+              <div className="value-group">
+                <span className="big-value">{data.weight.toFixed(2)}</span>
+                <span className="unit">kg</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 3 Left: Feed Control */}
+          <div className="card control-card">
+            <div className="icon-bg orange">🥣</div>
+            <div className="card-info full-width">
+              <h2>สั่งให้อาหาร</h2>
+              <button 
+                className={`btn-feed ${control.feed_now === 1 ? 'feeding' : ''}`} 
+                onClick={handleFeedNow}
+                disabled={control.feed_now === 1}
+              >
+                {control.feed_now === 1 ? 'กำลังเทอาหาร...' : '🍖 Feed Now'}
+              </button>
+            </div>
+          </div>
+
+          {/* Row 3 Right: Schedule Control */}
+          <div className="card control-card">
+            <div className="icon-bg dark">⏰</div>
+            <div className="card-info full-width">
+              <h2>ตั้งเวลา</h2>
+              <div className="time-input-group">
+                <input 
+                  type="number" min="0" max="23"
+                  value={inputHour}
+                  onChange={(e) => setInputHour(parseInt(e.target.value) || 0)}
+                />
+                <span className="colon">:</span>
+                <input 
+                  type="number" min="0" max="59"
+                  value={inputMinute}
+                  onChange={(e) => setInputMinute(parseInt(e.target.value) || 0)}
+                />
+              </div>
+              <button className="btn-save" onClick={handleSaveSchedule}>บันทึก</button>
+              <p className="saved-time-text">
+                ตั้งไว้: {control.schedule_hour}:{control.schedule_minute.toString().padStart(2, '0')} น.
+              </p>
+            </div>
+          </div>
+
+        </div>
         
-        {/* [Row 1 Left] สถานะแมว */}
-        <div className="card status-card">
-          <i className="icon">🐈</i>
-          <h2>สถานะ</h2>
-          <p className={`status-indicator ${data.cat_detected ? 'yes' : 'no'}`}>
-            {data.cat_detected ? 'น้องอยู่ข้างใน' : 'ว่าง'}
-          </p>
-        </div>
-
-        {/* [Row 1 Right] อุณหภูมิ */}
-        <div className="card temp-card">
-          <i className="icon">🌡️</i>
-          <h2>อุณหภูมิ</h2>
-          <div className="value-display">
-            <span className="value primary">{data.temp_dht22.toFixed(1)}</span>
-            <span className="unit">°C</span>
-          </div>
-          <p className="sub-text">พื้น: {data.temp_ds18b20.toFixed(1)}°C</p>
-        </div>
-
-        {/* [Row 2 Left] ความชื้น (รวม Ammonia ไว้ด้วยเพราะเกี่ยวกับอากาศ) */}
-        <div className="card humid-card">
-          <i className="icon">💧</i>
-          <h2>ความชื้น & อากาศ</h2>
-          <div className="value-display">
-            <span className="value primary">{data.humid_dht22.toFixed(1)}</span>
-            <span className="unit">%</span>
-          </div>
-          <p className="sub-text caution">NH3: {data.ammonia_ppm.toFixed(2)} ppm</p>
-        </div>
-
-        {/* [Row 2 Right] น้ำหนัก */}
-        <div className="card weight-card">
-          <i className="icon">⚖️</i>
-          <h2>น้ำหนัก</h2>
-          <div className="value-display">
-            <span className="weight-val">{data.weight.toFixed(2)}</span>
-            <span className="unit">kg</span>
-          </div>
-        </div>
-
-        {/* [Row 3 Left] คำสั่ง 1: ให้อาหาร */}
-        <div className="card control-card feed-card">
-          <h3>🥣 สั่งให้อาหาร</h3>
-          <button className="btn-feed" onClick={handleFeedNow}>
-            Feed Now
-          </button>
-          <p className="status-text">
-            สถานะ: {control.feed_now === 1 ? 'กำลังสั่ง...' : 'รอคำสั่ง'}
-          </p>
-        </div>
-
-        {/* [Row 3 Right] คำสั่ง 2: ตั้งเวลา */}
-        <div className="card control-card schedule-card">
-          <h3>⏰ ตั้งเวลา</h3>
-          <div className="time-input-group">
-            <input 
-              type="number" min="0" max="23"
-              value={inputHour}
-              onChange={(e) => setInputHour(parseInt(e.target.value) || 0)}
-            />
-            <span className="colon">:</span>
-            <input 
-              type="number" min="0" max="59"
-              value={inputMinute}
-              onChange={(e) => setInputMinute(parseInt(e.target.value) || 0)}
-            />
-          </div>
-          <button className="btn-save" onClick={handleSaveSchedule}>
-            บันทึก
-          </button>
-          <p className="saved-time">
-            ตั้งไว้: {control.schedule_hour}:{control.schedule_minute.toString().padStart(2, '0')} น.
-          </p>
-        </div>
-
+        <footer className="footer">
+            Smart Cat Monitoring System © 2025
+        </footer>
       </div>
-
-      <footer className="footer">
-        <p>© 2025 Smart Cat Monitoring System</p>
-      </footer>
     </div>
   );
 };
